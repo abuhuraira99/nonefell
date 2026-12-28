@@ -14,7 +14,7 @@ export class Db {
   constructor(file: string, schema: readonly string[]) {
     this.raw = new DatabaseSync(file);
     this.raw.exec(
-      'PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA secure_delete = ON;',
+      'PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA secure_delete = ON; PRAGMA cache_size = -32000;',
     );
     const at = Number(
       (this.raw.prepare('PRAGMA user_version').get() as { user_version: number }).user_version,

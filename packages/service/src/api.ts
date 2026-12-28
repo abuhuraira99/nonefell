@@ -1324,12 +1324,21 @@ function stream(
     until,
   ))
     slices[Math.min(399, s.slot)]! += s.n;
-  const odd = db.all<StreamRow>(
-    "SELECT id, at, state, legs FROM departures WHERE flow = ? AND at BETWEEN ? AND ? AND (state IS NULL OR state NOT IN ('landed', 'not-promised')) ORDER BY at LIMIT 3000",
-    flow,
-    from,
-    until,
-  );
+  // The index alone tells which ones are odd. Only their rows are then read, one by one.
+  const odd = db
+    .all<{ id: string }>(
+      "SELECT id FROM departures INDEXED BY departures_at WHERE flow = ? AND at BETWEEN ? AND ? AND (state IS NULL OR state NOT IN ('landed', 'not-promised')) ORDER BY at LIMIT 3000",
+      flow,
+      from,
+      until,
+    )
+    .map(({ id }) =>
+      db.one<StreamRow>(
+        'SELECT id, at, state, legs FROM departures WHERE flow = ? AND id = ?',
+        flow,
+        id,
+      )!,
+    );
   return { total, each: odd.map(row), slices };
 }
 

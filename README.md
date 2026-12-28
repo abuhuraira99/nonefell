@@ -65,7 +65,7 @@ Two sets of failures were run in a real n8n 2.49.9. In all of them every run sai
 
 It notices well. It names the right cause of a failure it has never met about half the time, and that is its weakest part. One failure was missed completely: orders came 15 seconds late, and the promise allowed a minute. [Every case, and where other tools are better](docs/measured/lab.md).
 
-Putting back was tested with STORM_ORDERS invented orders while the power kept failing: STORM_CUTS cuts, nothing made twice, nothing reported as done that wasn't there. In STORM_PERSON cases nobody could say whether a message had arrived, so it stopped and asked a person. [How that was measured](docs/measured/replay.md).
+Putting back was tested with 12,000 invented orders while the power kept failing: 11,502 cuts, nothing made twice, nothing reported as done that wasn't there. In 3,431 cases nobody could say whether a message had arrived, so it stopped and asked a person. [How that was measured](docs/measured/replay.md).
 
 Following 100,000 records a day takes SPEED. [Speed](docs/measured/speed.md).
 

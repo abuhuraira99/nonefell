@@ -183,7 +183,7 @@ if (part !== undefined) {
   for (const [i, j] of jobs.entries())
     if (i % PARTS === Number(part)) await town(j.seed, j.network, mine[j.network]);
   process.send?.(mine);
-  process.disconnect();
+  process.disconnect?.();
   await new Promise(() => undefined);
 }
 const results: Results = { usual: empty(), hostile: empty() };
