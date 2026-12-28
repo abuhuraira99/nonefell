@@ -5,7 +5,7 @@ import { chromium, type Page } from '@playwright/test';
  *
  *   node scripts/softness.ts http://localhost:5202/ http://localhost:5202/check/ ...
  *
- * An element can carry data-hard="reason" to be left out. Every exception is
+ * An element can carry data-hard="reason" to be left out, itself and not what is in it. Every exception is
  * printed with its reason.
  */
 export interface Hard {
@@ -21,7 +21,7 @@ export async function measure(page: Page): Promise<{ hard: Hard[]; excused: stri
     const name = (e: Element): string =>
       `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ''}${typeof e.className === 'string' && e.className ? `.${e.className.trim().split(/\s+/).slice(0, 2).join('.')}` : ''}`;
     const add = (rule: string, e: Element, found: string): void => {
-      const why = e.closest('[data-hard]')?.getAttribute('data-hard');
+      const why = e.getAttribute('data-hard');
       if (why) excused.add(`${name(e)}: ${why}`);
       else hard.push({ rule, where: name(e), found });
     };

@@ -306,7 +306,7 @@ export function Show() {
           onClick={() => seen !== null && setOrder(threads[seen]!.id)}
           onBlur={() => strings.current?.leave()}
         >
-          <div class="earth" />
+          <div class="earth" data-hard="the sheet goes on below, or out of the screen" />
           {place && week && (
             <ol class="steps" data-on={phase !== 'log' && how === 'carry'}>
               {week.steps.map((s, k) => (
@@ -463,6 +463,7 @@ export function Show() {
 
         <div
           class="paper"
+          data-hard="the sheet goes on below, or out of the screen"
           data-up={phase === 'log'}
           inert={phase !== 'log'}
           aria-hidden={phase !== 'log'}

@@ -202,7 +202,7 @@ export function Order({
         </div>
       </header>
       <div class="slab">
-        <div class="sky" />
+        <div class="sky" data-hard="cut to the round corners of its sheet" />
         <Path
           steps={steps}
           reached={r.reached}

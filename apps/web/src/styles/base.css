@@ -182,6 +182,9 @@ textarea {
   display: flex;
   gap: 4px;
 }
+.top .short {
+  display: none;
+}
 .top nav a {
   display: inline-flex;
   align-items: center;
@@ -225,7 +228,10 @@ textarea {
   .top nav a {
     padding: 0 10px;
   }
-  .top nav a:nth-child(n + 2) {
+  .top .short {
+    display: inline;
+  }
+  .top .wide {
     display: none;
   }
 }

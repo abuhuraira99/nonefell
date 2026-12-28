@@ -268,7 +268,7 @@ export function Record_({ client, flow, id }: { client: string; flow: string; id
       </header>
       <Wrong words={task.error} />
       <div class="slab">
-        <div class="sky" />
+        <div class="sky" data-hard="cut to the round corners of its sheet" />
         <Path
           steps={steps}
           reached={fell ? reached : steps.length - 1}

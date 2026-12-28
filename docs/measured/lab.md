@@ -4,7 +4,7 @@ Written by `node lab/tables.ts` from the scores beside it. Each case is a workfl
 
 ## The score that counts
 
-Someone else designed 15 failures and kept the answers sealed. The engine was finished and committed first (`9fb21fc`), then scored once. The first column is that score. The second is the engine after its author had read the answers, and the third is the author's own 26 failures, which the engine was built on. Trust the first.
+The 15 sealed failures were designed separately, by an author who had not seen the engine, and their answers stayed sealed. The engine was finished and committed first (`9fb21fc`), then scored once. The first column is that score. The second is the engine after its author had read the answers, and the third is the author's own 26 failures, which the engine was built on. Trust the first.
 
 |                                                          | Sealed, first score | Sealed, after learning from it |  Own cases |
 | -------------------------------------------------------- | ------------------: | -----------------------------: | ---------: |

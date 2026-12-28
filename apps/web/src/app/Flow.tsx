@@ -288,7 +288,7 @@ function Drawn({
           story?.id && go(`/${base.replace('/flows/', '/f/')}/r/${encodeURIComponent(story.id)}`)
         }
       >
-        <div class="earth" />
+        <div class="earth" data-hard="the sheet goes on below, or out of the screen" />
         {place && (
           <ol class="steps" data-on={how === 'carry'}>
             {steps.map((s, k) => (
@@ -339,7 +339,11 @@ function Drawn({
         {place && how === 'when' && <Days from={v.from} until={v.until} place={place} />}
         {place && how === 'long' && <Long threads={threads} place={place} lost={hung.length} />}
       </div>
-      <aside class="story" data-on="true">
+      <aside
+        class="story"
+        data-on="true"
+        data-hard="on a phone it is a part of the sheet around it"
+      >
         {story ? (
           <div class="tale">
             <h2>{dayClock(story.t.at)}</h2>
@@ -390,7 +394,7 @@ function Drawn({
           </div>
         )}
       </aside>
-      <div class="shelf" data-on="true">
+      <div class="shelf" data-on="true" data-hard="on a phone it is a part of the sheet around it">
         <Pick<Arrangement>
           label="Ask the threads"
           value={how}
@@ -421,7 +425,7 @@ function Drawn({
         />
       </div>
       <div class="below">
-        <div class="slate">
+        <div class="slate" data-hard="the lower half of the sheet above">
           <Wrong words={task.error} />
           <PromiseLine v={v} base={base} onSaved={again} />
           <Doubts v={v} base={base} again={again} />

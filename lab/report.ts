@@ -7,7 +7,7 @@ import { loadPair, score, type Score } from './score.ts';
  * Judges the recorded runs and writes the figures down.
  *
  *   node lab/report.ts own     the builder's own 26 failures
- *   node lab/report.ts sealed  the 15 designed by someone else, with today's engine
+ *   node lab/report.ts sealed  the 15 designed apart from the engine, with today's engine
  *
  * docs/measured/sealed.json holds the first score, taken before anybody who
  * works on the engine had read the cases. It is never written again. Later
