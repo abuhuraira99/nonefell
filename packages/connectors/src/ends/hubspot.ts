@@ -32,10 +32,14 @@ export const hubspot: End = {
     s['unique']
       ? {
           kind: 'native',
-          words: `Updates the record with the same ${s['unique']} instead of making a second one`,
+          words: `Can’t be made twice. A second one with the same ${s['unique']} only updates the first`,
           keepsKeyMs: Infinity,
         }
-      : { kind: 'look', words: 'Is searched before anything is written', settleMs: 20_000 },
+      : {
+          kind: 'look',
+          words: 'Is looked for first. If it is there, nothing is sent',
+          settleMs: 20_000,
+        },
 
   async list(s, ask, { since, cursor }) {
     const asked = ask.now();

@@ -15,24 +15,27 @@ export function Desk({ me }: { me: Me }) {
   if (!data) return <Waiting />;
   const lines = data.flatMap((d) => d.flows.map((f) => ({ d, f })));
   const fell = lines.filter((l) => l.f.open.length > 0);
-  const calm = lines.filter((l) => l.f.open.length === 0);
+  const still = lines.filter((l) => l.f.open.length === 0 && l.f.still !== null);
+  const calm = lines.filter((l) => l.f.open.length === 0 && l.f.still === null);
+  const need = fell.length + still.length;
   const landed = lines.reduce((n, l) => n + l.f.landed, 0);
   if (lines.length === 0) return <First me={me} desks={data} />;
   return (
     <section class="desk">
       <header>
         <h1>
-          {fell.length === 0
-            ? 'None fell.'
-            : fell.length === 1
-              ? 'One flow needs you'
-              : `${fell.length} flows need you`}
+          {need === 0 ? 'None fell.' : need === 1 ? 'One flow needs you' : `${need} flows need you`}
         </h1>
         <p>
           {count(landed)} records landed in the last seven days, in {lines.length}{' '}
           {lines.length === 1 ? 'flow' : 'flows'}.
         </p>
       </header>
+      {!me.told && me.person.role === 'owner' && (
+        <p class="nudge">
+          Nobody is told when something falls. <a href="#/settings">Set up an alert</a>
+        </p>
+      )}
       {error && <Wrong words={error} />}
       {fell.length > 0 && (
         <ul class="trouble">
@@ -61,6 +64,21 @@ export function Desk({ me }: { me: Me }) {
                     {f.open.length > 1 && `, ${f.open.length - 1} more to look at`}
                   </span>
                 </div>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {still.length > 0 && (
+        <ul class="mends">
+          {still.map(({ d, f }) => (
+            <li key={f.id}>
+              <a href={`#/c/${d.client.id}/f/${f.id}/i/${f.still!.id}`}>
+                <b>All {f.noun.many} are back. The flow isn’t mended yet</b>
+                <p>{f.still!.mend}</p>
+                <span>
+                  {d.client.name}, {f.name}
+                </span>
               </a>
             </li>
           ))}

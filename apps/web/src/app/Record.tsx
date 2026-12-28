@@ -122,7 +122,7 @@ export function Record_({ client, flow, id }: { client: string; flow: string; id
               ...values.filter((x) => !x.telling),
             ]
           : values,
-        ...(!real && passed > 0
+        ...(!real && passed > 0 && !stop
           ? { note: `${passed} ${passed === 1 ? 'value' : 'values'} passed on unchanged` }
           : {}),
         ...(stop
@@ -158,7 +158,9 @@ export function Record_({ client, flow, id }: { client: string; flow: string; id
                   ? 'It is still on its way'
                   : leg.state === 'cant-tell'
                     ? (leg.why ?? 'It can’t be read right now')
-                    : 'It is there, once';
+                    : v.sends.some((x) => x.end === leg.end && x.state === 'confirmed')
+                      ? 'It is there, once. Nonefell put it back'
+                      : 'It is there, once';
       list.push({
         id: `end-${leg.end}`,
         name: d.noun.one.charAt(0).toUpperCase() + d.noun.one.slice(1),
@@ -167,8 +169,12 @@ export function Record_({ client, flow, id }: { client: string; flow: string; id
           : /row|sheet|record/i.test(d.noun.one)
             ? 'sheet'
             : 'printer',
-        when: leg.at ? clock(leg.at) : 'Not there',
-        does: 'Looked up at the far end',
+        when: leg.at
+          ? new Date(leg.at).toDateString() === new Date(v.at).toDateString()
+            ? clock(leg.at)
+            : dayClock(leg.at)
+          : 'Not there',
+        does: 'Checked at the other side',
         ms: 500,
         values: [],
         made: {
@@ -282,8 +288,8 @@ export function Record_({ client, flow, id }: { client: string; flow: string; id
           <div class="deed">
             <p>
               {shown
-                ? 'These were read from the platform just now. The look is in the journal.'
-                : 'Values are hidden by default. Only their prints are kept.'}
+                ? 'These were read just now. Nonefell wrote down that you looked.'
+                : 'Values are hidden. Nonefell keeps codes that it can compare, and not the values.'}
             </p>
             <a class="press" href={`#${here}/i/${v.incident}`}>
               See why, and put it back

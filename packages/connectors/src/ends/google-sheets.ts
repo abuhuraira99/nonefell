@@ -44,7 +44,7 @@ export const googleSheets: End = {
   ],
   protection: () => ({
     kind: 'look',
-    words: 'Has no protection of its own, so it is searched first',
+    words: 'Is looked for first. If it is there, nothing is sent',
     settleMs: 4_000,
   }),
 

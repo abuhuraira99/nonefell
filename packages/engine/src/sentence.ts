@@ -34,7 +34,9 @@ export function span(ms: number): string {
   if (m < 60) return `${m} minutes`;
   if (m === 60) return 'an hour';
   if (m < 1440)
-    return m % 60 === 0 ? `${m / 60} hours` : `${Math.floor(m / 60)} hours ${m % 60} minutes`;
+    return m % 60 === 0
+      ? `${m / 60} hours`
+      : `${Math.floor(m / 60)} ${m < 120 ? 'hour' : 'hours'} ${m % 60} ${m % 60 === 1 ? 'minute' : 'minutes'}`;
   return m === 1440 ? 'a day' : `${Math.round(m / 1440)} days`;
 }
 

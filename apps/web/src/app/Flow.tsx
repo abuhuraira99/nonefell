@@ -171,6 +171,7 @@ function Drawn({
   );
   const open = v.incidents.filter((i) => i.closed === null);
   const past = v.incidents.filter((i) => i.closed !== null);
+  const still = open.length === 0 ? past.find((i) => i.still) : undefined;
   const wrong = v.stream.each.filter((r) => HANGS.has(r[2]) || ODD.has(r[2])).length;
   const onWay = v.stream.each.filter((r) => r[2] === 'on-way').length;
   const place = useMemo(
@@ -256,7 +257,9 @@ function Drawn({
                 ? title.headline
                 : v.stream.total === 0
                   ? 'Nothing has come in yet'
-                  : 'None fell.'}
+                  : still
+                    ? 'All are back. The next one will fall too'
+                    : 'None fell.'}
           </h1>
           <p>
             {open.length === 0 && `${v.name}. `}
@@ -324,7 +327,7 @@ function Drawn({
           data-size={how === 'carry' ? 'big' : 'small'}
           inert={how !== 'carry'}
         >
-          {hung.slice(0, 7).map((i) => (
+          {hung.slice(0, 7).map((i, j) => (
             <li
               key={threads[i]!.id}
               ref={(e) => void (e ? goods.current.set(i, e) : goods.current.delete(i))}
@@ -332,16 +335,30 @@ function Drawn({
               data-seen={seen === i}
             >
               <a
-                href={`#/${base.replace('/flows/', '/f/')}/r/${encodeURIComponent(ids[i]!)}`}
+                href={
+                  j === 6 && hung.length > 7 && title
+                    ? `#/${base.replace('/flows/', '/f/')}/i/${title.id}`
+                    : `#/${base.replace('/flows/', '/f/')}/r/${encodeURIComponent(ids[i]!)}`
+                }
                 aria-label={`${names[i] ?? ''} ${dayClock(threads[i]!.at)}, ${WORDS[states[i]!]}`}
                 onFocus={() => strings.current?.choose(i)}
                 onPointerEnter={() => setSeen(i)}
               >
-                <Good name={thingOf(v.promise.noun.one)} size={44} />
+                {j === 6 && hung.length > 7 ? (
+                  <strong>+{hung.length - 6}</strong>
+                ) : (
+                  <Good name={thingOf(v.promise.noun.one)} size={44} />
+                )}
               </a>
               <span aria-hidden="true">
-                <b>{names[i] ?? dayClock(threads[i]!.at)}</b>
-                {names[i] ? dayClock(threads[i]!.at) : WORDS[states[i]!]}
+                {j === 6 && hung.length > 7 ? (
+                  <b>more</b>
+                ) : (
+                  <>
+                    <b>{names[i] ?? dayClock(threads[i]!.at)}</b>
+                    {names[i] ? dayClock(threads[i]!.at) : WORDS[states[i]!]}
+                  </>
+                )}
               </span>
             </li>
           ))}
@@ -363,6 +380,15 @@ function Drawn({
                 : `One of many ${v.promise.noun.many} that landed around then.`}
             </p>
           </div>
+        ) : still ? (
+          <ul class="open">
+            <li>
+              <a href={`#/${base.replace('/flows/', '/f/')}/i/${still.id}`}>
+                <b>The flow isn’t mended yet</b>
+                <span>{still.mend}</span>
+              </a>
+            </li>
+          </ul>
         ) : open.length > 0 ? (
           <ul class="open">
             {open.slice(0, 3).map((i) => (

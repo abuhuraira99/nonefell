@@ -1449,3 +1449,58 @@ select {
     padding: 14px 14px 16px;
   }
 }
+.nudge {
+  margin: -8px 0 16px;
+  padding: 0 clamp(8px, 1.8vw, 28px);
+  color: var(--on-page);
+}
+.mends {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.mends a {
+  display: block;
+  padding: 18px 28px 20px;
+  border-radius: 28px;
+  background: var(--fallen-tint);
+  text-decoration: none;
+}
+.mends b {
+  font-size: 21px;
+  font-weight: 680;
+}
+.mends p {
+  max-width: 80ch;
+  margin: 3px 0 6px;
+}
+.mends span {
+  color: var(--ink-2);
+}
+.turned small {
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 450;
+}
+.turned span:last-child small {
+  color: inherit;
+}
+.well button {
+  margin-top: 12px;
+}
+.goods.plain strong {
+  color: var(--ink);
+  font-size: 19px;
+}
+.incident .shared figcaption {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  color: var(--ink-2);
+}
+@media (max-width: 719px) {
+  .deed {
+    position: static;
+  }
+}

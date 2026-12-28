@@ -56,7 +56,11 @@ export const postgres = (open: Open): End => ({
           words: `The unique index on ${s['unique']} makes a repeat impossible`,
           keepsKeyMs: Infinity,
         }
-      : { kind: 'look', words: 'Is searched before anything is written', settleMs: 1_000 },
+      : {
+          kind: 'look',
+          words: 'Is looked for first. If it is there, nothing is sent',
+          settleMs: 1_000,
+        },
 
   async list(s, ask, { since, cursor }) {
     const time = quoted(need(s, 'time'));

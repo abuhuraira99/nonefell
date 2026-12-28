@@ -8,12 +8,14 @@ import {
   follow,
   groupBy,
   headline,
+  IN_THE_FLOW,
   learn,
   overall,
   readiness,
   RunIndex,
   sourceName,
   tooQuiet,
+  unchangedSince,
   unsettled,
   type Arrival,
   type Cells,
@@ -952,7 +954,23 @@ function explainLosses(
         JSON.stringify(loss),
       ] as const;
       const id = same?.id ?? randomUUID();
-      if (same)
+      // While records are being put back there are fewer every minute. The incident stays what it was.
+      const known = same
+        ? new Set(
+            db
+              .all<{ record: string }>(
+                'SELECT record FROM incident_records WHERE incident = ?',
+                same.id,
+              )
+              .map((r) => r.record),
+          )
+        : null;
+      const shrinks =
+        known !== null &&
+        loss.records.length < known.size &&
+        loss.records.every((r) => known.has(r));
+      if (same && shrinks) db.run('UPDATE incidents SET looks = looks + 1 WHERE id = ?', id);
+      else if (same)
         db.run(
           'UPDATE incidents SET signature = ?, headline = ?, because = ?, loss = ?, looks = looks + 1 WHERE id = ?',
           signature,
@@ -1245,6 +1263,30 @@ export function normalOf(store: ClientStore, flow: string, now: number): ReturnT
 }
 
 export { readiness, RunIndex };
+
+/**
+ * Everything was put back, and the step that lost it is still as it was. Then the next one falls too.
+ * It ends when the step is changed, or when somebody says that it is mended.
+ */
+export function stillBroken(
+  versions: readonly VersionedMap[],
+  i: {
+    kind: string;
+    loss: string;
+    first_at: number;
+    closed: number | null;
+    verdict: string | null;
+  },
+): boolean {
+  if (i.kind !== 'loss' || i.closed === null || i.verdict !== null) return false;
+  const loss = JSON.parse(i.loss) as Partial<Loss>;
+  const cause = loss.causes?.[0];
+  if (!cause || !loss.step || !IN_THE_FLOW.has(cause.code) || versions.length === 0) return false;
+  const changed = unchangedSince(versions, loss.step);
+  // Never changed since it is known, or not since the loss began.
+  const known = Math.min(...versions.map((v) => v.at));
+  return changed <= known || changed <= Math.max(loss.culprit?.at ?? 0, i.first_at);
+}
 
 /** Old records are forgotten. Totals, incidents and the journal stay. */
 export function forget(store: ClientStore, now: number, days: number): number {

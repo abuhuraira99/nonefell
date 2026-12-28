@@ -32,6 +32,11 @@ export function Incident({
   const task = useTask();
   const [plan, setPlan] = useState<Rehearsed | null>(null);
   const [replay, setReplay] = useState<string | null>(null);
+  // Somebody may come back while it is still being sent. Then this page shows that, and no button to send again.
+  const running = v?.replays.find((r) => r.state === 'first' || r.state === 'rest')?.id ?? null;
+  useEffect(() => {
+    if (running) setReplay(running);
+  }, [running]);
   if (error && !v) return <Wrong words={error} />;
   if (!v) return <Waiting />;
   const names = {
@@ -141,16 +146,36 @@ export function Incident({
                 </p>
                 {change.before !== undefined && (
                   <p class="turned">
-                    <span>{change.before}</span>
-                    <span>{change.after}</span>
+                    <span>
+                      <small>Before</small> {change.before}
+                    </span>
+                    <span>
+                      <small>Now</small> {change.after}
+                    </span>
                   </p>
                 )}
               </div>
             )}
-            {v.mend && !v.closed && (
+            {v.mend && (!v.closed || v.still) && (
               <div class="well">
-                <h3>So that the next one doesn’t fall</h3>
+                <h3>
+                  {v.still ? 'The next one will fall too' : 'So that the next one doesn’t fall'}
+                </h3>
                 <p>{v.mend}</p>
+                {v.still && (
+                  <button
+                    class="quiet in small"
+                    type="button"
+                    disabled={task.busy}
+                    onClick={() =>
+                      void task
+                        .run(() => post(`${base}/verdict/${v.id}`, { verdict: 'mended' }))
+                        .then(again)
+                    }
+                  >
+                    It is mended
+                  </button>
+                )}
               </div>
             )}
             {second.length > 0 && (
@@ -194,7 +219,9 @@ export function Incident({
           <div class="deed">
             <p>
               {v.closed
-                ? 'This has healed.'
+                ? v.how_closed === 'put back'
+                  ? `All ${v.records.length} were put back, each of them once.`
+                  : 'This has healed.'
                 : lost.length === 0
                   ? 'Nothing here is missing, so there is nothing to put back.'
                   : maySend

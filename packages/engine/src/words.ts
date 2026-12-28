@@ -128,16 +128,22 @@ export function because(cause: Cause, names: Names): string {
 }
 
 /** What to change in the flow, so that the next one doesn’t fall as well. */
-export function mend(cause: Cause, names: Names): string {
+export function mend(
+  cause: Cause,
+  names: Names,
+  change?: { readonly before?: string; readonly after?: string },
+): string {
   const at = cause.step ? `“${names.step(cause.step)}”` : 'the flow';
   const { one, many } = names.promise.noun;
   const f = field(cause.field ?? '');
   switch (cause.code) {
     case 'filter-stops-them':
+      if (change?.before && change.after && change.before.length + change.after.length < 80)
+        return `Change ${at} back: “${change.after}” has to be “${change.before}” again. And lead the ${many} that don’t match to a place where somebody sees them.`;
       return `Look at the condition in ${at}, and lead the ${many} that don’t match to a place where somebody sees them.`;
     case 'field-renamed':
       return cause.now
-        ? `Change ${f} to ${field(cause.now)} in ${at}.`
+        ? `Let ${at} accept ${field(cause.now)} as well as ${f}. Some ${many} still come with the old name.`
         : `Find out what ${f} is called now, and use that in ${at}.`;
     case 'error-in-success':
       return `Add a check after ${at} that reads the answer, and try again later when it says no.`;
@@ -192,6 +198,69 @@ export function mend(cause: Cause, names: Names): string {
   }
 }
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** The same cause for a person who has never seen a workflow. */
+export function forOwner(cause: Cause, names: Names): string {
+  const { many } = names.promise.noun;
+  switch (cause.code) {
+    case 'filter-stops-them':
+      return `A rule in the automation turned these ${many} away by mistake.`;
+    case 'field-renamed':
+      return 'One field of the form got a new name, and the automation didn’t know it.';
+    case 'error-in-success':
+      return 'Another service refused them, and the automation took that for a yes.';
+    case 'empty-ends-flow':
+      return 'The automation looked something up, found nothing, and stopped there.';
+    case 'one-stops-all':
+      return 'One of them failed, and the ones behind it were never handled.';
+    case 'login-expired':
+      return 'The automation was signed out of another service.';
+    case 'asleep':
+    case 'trigger-silent':
+      return `The automation wasn’t running when these ${many} came in.`;
+    case 'ran-twice':
+    case 'made-twice':
+      return `The automation handled these ${many} twice.`;
+    case 'slow':
+    case 'brought-later':
+      return `These ${many} arrived later than agreed.`;
+    case 'mixed-up':
+    case 'wrong-field':
+    case 'fields-wiped':
+    case 'lost-zeros':
+    case 'rounded':
+    case 'cut-short':
+    case 'changed-there':
+      return 'They arrived with a wrong or incomplete value.';
+    default:
+      return 'The automation stopped before it was done with them.';
+  }
+}
+
+/** Causes that sit in the flow itself. They stay until somebody changes it. */
+export const IN_THE_FLOW: ReadonlySet<Cause['code']> = new Set([
+  'filter-stops-them',
+  'field-renamed',
+  'error-in-success',
+  'empty-ends-flow',
+  'one-stops-all',
+  'wrong-field',
+  'typed-expression',
+  'empty-body',
+  'fields-wiped',
+  'hidden-error',
+  'half-made',
+  'first-page-only',
+  'cut-off',
+  'merge-drops',
+  'code-drops',
+  'taken-for-repeat',
+  'mixed-up',
+  'lost-zeros',
+  'rounded',
+  'cut-short',
+  'reader-skips',
+]);
 
 /** What the lost ones have in common, as one sentence. */
 export function inCommon(s: Shared, names: Names): string {

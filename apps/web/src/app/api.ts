@@ -62,6 +62,8 @@ export interface Me {
   };
   readonly clients: readonly Client[];
   readonly kinds: { readonly ends: readonly Kind[]; readonly platforms: readonly Kind[] };
+  /** Is there anybody who hears when something falls? */
+  readonly told: boolean;
 }
 export interface Open {
   readonly id: string;
@@ -83,6 +85,8 @@ export interface FlowLine {
   readonly days: readonly (readonly [number, number])[];
   readonly way: readonly { readonly id: string; readonly name: string; readonly app: string }[];
   readonly open: readonly Open[];
+  /** All were put back, and the step that lost them is still as it was. */
+  readonly still: { readonly id: string; readonly mend: string } | null;
   readonly looked: number | null;
 }
 export interface DeskView {
@@ -111,6 +115,8 @@ export interface Incident {
   readonly records: number;
   readonly step: string | null;
   readonly state: State | null;
+  readonly still?: boolean;
+  readonly mend?: string | null;
 }
 export interface FlowView {
   readonly id: string;
@@ -156,6 +162,7 @@ export interface RecordLine {
 export interface IncidentView extends Omit<Incident, 'records'> {
   readonly causes: readonly Cause[];
   readonly mend: string | null;
+  readonly still: boolean;
   readonly ends: readonly string[];
   readonly inCommon: readonly (Shared & { readonly words: string })[];
   readonly culprit: {

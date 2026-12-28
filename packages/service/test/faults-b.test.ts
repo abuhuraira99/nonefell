@@ -116,3 +116,34 @@ it('doesn’t start a second service on the same folder', async () => {
     serve({ folder, port: 0, vault: new Vault(randomBytes(32)), setupCode: 'x' }),
   ).rejects.toThrow('already runs');
 });
+
+it('says that the flow is still broken after everything was put back, until somebody mends it', async () => {
+  const d = await startDesk('edited-condition');
+  await lookFor(d, NOW);
+  const id = d.store.db.one<{ id: string }>("SELECT id FROM incidents WHERE kind = 'loss'")!.id;
+  await d.ask('POST', `${d.flowPath}/approve`, {
+    records: d.town.week.answer.lost,
+    incident: id,
+  });
+  await wait(d);
+  await lookFor(d, d.town.clock.now + 60_000);
+  const desk = async (): Promise<{ open: unknown[]; still: { mend: string } | null }> =>
+    (
+      await d.ask<{ flows: { open: unknown[]; still: { mend: string } | null }[] }>(
+        'GET',
+        `api/c/${d.client}`,
+      )
+    ).body.flows[0]!;
+  const now = await desk();
+  expect(now.open).toHaveLength(0);
+  expect(now.still?.mend).toContain('has to be “paid” again');
+  // The incident keeps what it found, although it shrank while the records went back.
+  const i = d.store.db.one<{ headline: string }>(
+    'SELECT headline FROM incidents WHERE id = ?',
+    id,
+  )!;
+  expect(i.headline).toContain(String(d.town.week.answer.lost.length));
+  await d.ask('POST', `${d.flowPath}/verdict/${id}`, { verdict: 'mended' });
+  expect((await desk()).still).toBeNull();
+  await d.close();
+});

@@ -333,7 +333,7 @@ function stopped(
 ): Cause[] {
   const base = {
     step: stop.step,
-    evidence: [all('went in here and none came out on the way on')],
+    evidence: [all('went in here, and none went on')],
   };
   if (step?.onlyFirst)
     return [

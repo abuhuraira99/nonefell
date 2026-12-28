@@ -38,6 +38,7 @@ import {
   flowOf,
   keyFieldsOf,
   look,
+  stillBroken,
   normalOf,
   sightsOf,
   toDeparture,
@@ -183,7 +184,16 @@ export function api(s: Service): (call: Call) => Promise<Outcome> {
       desk.run('DELETE FROM sessions WHERE token = ?', digest(call.cookie!));
       return { body: { ok: true }, cookie: '' };
     }
-    if (name === 'GET me') return { body: { person: p, clients: mine(p), kinds: kinds(s) } };
+    if (name === 'GET me')
+      return {
+        body: {
+          person: p,
+          clients: mine(p),
+          kinds: kinds(s),
+          // Without a channel nobody hears that something fell. The first page says so.
+          told: channelsOf(s.stores).length > 0,
+        },
+      };
     if (rest[0] === 'c' && rest[1]) {
       const client = mine(p).find((c) => c.id === rest[1]);
       // The same answer for "not yours" and "doesn't exist".
@@ -676,6 +686,16 @@ function causeFor(
   };
 }
 
+/** What has to change, out of a stored incident. */
+function mendOf(loss: string, promise: Promise_, map: FlowMap | undefined): string {
+  const l = JSON.parse(loss) as Loss;
+  return mend(
+    l.causes[0]!,
+    { promise, step: (id) => map?.steps.find((s) => s.id === id)?.name ?? id },
+    l.culprit?.changes[0],
+  );
+}
+
 /** The step an incident points at, when it points at one. */
 function stepOf(loss: string): string | null {
   return (JSON.parse(loss) as Partial<Loss>).step ?? null;
@@ -713,7 +733,23 @@ function deskOf(
           'SELECT min(read_through) AS at FROM sights WHERE flow = ?',
           f.id,
         )?.at ?? null;
-      const map = versionsOf(store, f.id).at(-1)?.map;
+      const versions = versionsOf(store, f.id);
+      const map = versions.at(-1)?.map;
+      const past = db
+        .all<{
+          id: string;
+          kind: string;
+          headline: string;
+          loss: string;
+          first_at: number;
+          closed: number;
+          verdict: string | null;
+        }>(
+          "SELECT id, kind, headline, loss, first_at, closed, verdict FROM incidents WHERE flow = ? AND kind = 'loss' AND closed > ? ORDER BY closed DESC LIMIT 5",
+          f.id,
+          now - 30 * DAY,
+        )
+        .find((i) => stillBroken(versions, i));
       const way = wayOf(map, JSON.parse(f.targets) as Record<string, string>).slice(0, 7);
       const days = Array.from({ length: 7 }, () => [0, 0]);
       for (const r of db.all<{ slot: number; came: number; fell: number }>(
@@ -735,6 +771,9 @@ function deskOf(
           const x = map!.steps.find((one) => one.id === id)!;
           return { id, name: x.name, app: x.app };
         }),
+        still: past
+          ? { id: past.id, mend: mendOf(past.loss, JSON.parse(f.promise) as Promise_, map) }
+          : null,
         open: open.map(({ loss, ...o }) => ({ ...o, step: stepOf(loss) })),
         looked,
       };
@@ -1033,6 +1072,8 @@ async function flowRead(
           loss: undefined,
           step: (JSON.parse(i.loss) as Partial<Loss>).step ?? null,
           state: (JSON.parse(i.loss) as Partial<Loss>).state ?? null,
+          still: stillBroken(versions, i),
+          mend: i.kind === 'loss' ? mendOf(i.loss, promise, map) : null,
         })),
         seeing: view,
         normal: readiness(normalOf(store, flow.id, now)),
@@ -1184,7 +1225,8 @@ async function flowRead(
         state: loss.state ?? null,
         step: loss.step ?? null,
         causes: loss.causes ?? [],
-        mend: loss.causes?.[0] ? mend(loss.causes[0], names) : null,
+        mend: loss.causes?.[0] ? mend(loss.causes[0], names, loss.culprit?.changes[0]) : null,
+        still: stillBroken(versions, i),
         ends: loss.ends ?? [],
         inCommon: (loss.shared ?? []).slice(0, 4).map((x) => ({ ...x, words: inCommon(x, names) })),
         culprit: loss.culprit
@@ -1421,7 +1463,8 @@ async function flowAction(
     case 'POST look':
       return { body: await checked(() => look(store, flow.id, s.watcher)) };
     case 'POST verdict': {
-      const verdict = body['verdict'] === 'false-alarm' ? 'false-alarm' : 'accepted';
+      const asked = body['verdict'];
+      const verdict = asked === 'false-alarm' || asked === 'mended' ? asked : 'accepted';
       const n = db.run(
         'UPDATE incidents SET verdict = ?, closed = COALESCE(closed, ?), how_closed = COALESCE(how_closed, ?) WHERE id = ? AND flow = ?',
         verdict,
@@ -1435,7 +1478,9 @@ async function flowAction(
         p.name,
         verdict === 'false-alarm'
           ? 'marked an incident as a false alarm'
-          : 'decided to leave an incident as it is',
+          : verdict === 'mended'
+            ? 'said that the flow is mended'
+            : 'decided to leave an incident as it is',
         flow.id,
       );
       return { body: { ok: true } };

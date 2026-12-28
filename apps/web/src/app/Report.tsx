@@ -25,6 +25,7 @@ export interface ReportView {
     readonly flow: string;
     readonly headline: string;
     readonly because: string;
+    readonly still?: boolean;
     readonly records: number;
     readonly firstAt: number;
     readonly foundAt: number;
@@ -137,6 +138,7 @@ export function Sheet({ r }: { r: ReportView }) {
                   {l.closed
                     ? `${l.putBack > 0 ? `${l.putBack} put back` : (l.how ?? 'closed')}, ${span(l.closed - l.foundAt)} after it was found`
                     : `${l.open} still open`}
+                  {l.still && '. The automation itself still has to be corrected'}
                 </span>
               </li>
             ))}

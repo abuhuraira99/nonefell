@@ -204,7 +204,11 @@ function checks(
     .map((f) => {
       const later = after(g, f.step).find(isEffect);
       return {
-        when: later ? `“${later.name}” didn’t happen for some records` : 'Some records are missing',
+        when: /double/.test(f.rule)
+          ? `${later ? `“${later.name}”` : 'Something'} happened twice for some records`
+          : later
+            ? `“${later.name}” didn’t happen for some records`
+            : 'Some records are missing',
         look: `${f.title}. ${f.fix}`,
         step: name.get(f.step)!,
       };

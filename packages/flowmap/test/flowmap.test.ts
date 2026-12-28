@@ -232,7 +232,7 @@ describe('comparing two versions', () => {
         step: 'Is paid',
         kind: 'changed',
         setting: expect.any(String) as string,
-        words: 'In “Is paid”, the value the condition wants changed',
+        words: 'In “Is paid”, the value it asks for changed',
         before: 'paid',
         after: 'Paid',
       },

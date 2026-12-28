@@ -174,6 +174,8 @@ export function Result({ map, onAgain }: { map: FlowMap; onAgain?: () => void })
           <h1>{words}</h1>
           <p>
             {map.name}, {count(map.steps.length)} steps in {map.platform === 'n8n' ? 'n8n' : 'Make'}
+            {findings.length > real &&
+              `. And ${findings.length - real} ${findings.length - real === 1 ? 'thing that is' : 'things that are'} good to know`}
           </p>
         </div>
         {onAgain && (

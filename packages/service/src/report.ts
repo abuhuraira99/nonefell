@@ -1,6 +1,6 @@
-import type { Promise_ } from '@nonefell/engine';
-import { sentenceText } from '@nonefell/engine';
+import { forOwner, sentenceText, type Loss, type Promise_ } from '@nonefell/engine';
 import type { ClientStore } from './store.ts';
+import { stillBroken, versionsOf } from './watch.ts';
 
 export interface Report {
   readonly client: string;
@@ -27,6 +27,8 @@ export interface Report {
     readonly flow: string;
     readonly headline: string;
     readonly because: string;
+    /** Everything is back, and the flow itself still has to be corrected. */
+    readonly still: boolean;
     readonly records: number;
     readonly firstAt: number;
     readonly foundAt: number;
@@ -90,8 +92,10 @@ export function monthly(store: ClientStore, client: string, month: string, now: 
       closed: number | null;
       how_closed: string | null;
       flow_name: string;
+      promise: string;
+      verdict: string | null;
     }>(
-      "SELECT i.*, f.name AS flow_name FROM incidents i JOIN flows f ON f.id = i.flow WHERE i.kind = 'loss' AND COALESCE(i.verdict, '') != 'false-alarm' AND i.first_at >= ? AND i.first_at < ? ORDER BY i.first_at",
+      "SELECT i.*, f.name AS flow_name, f.promise FROM incidents i JOIN flows f ON f.id = i.flow WHERE i.kind = 'loss' AND COALESCE(i.verdict, '') != 'false-alarm' AND i.first_at >= ? AND i.first_at < ? ORDER BY i.first_at",
       from,
       until,
     )
@@ -107,10 +111,13 @@ export function monthly(store: ClientStore, client: string, month: string, now: 
               "SELECT count(*) AS n FROM incident_records r JOIN departures d ON d.id = r.record WHERE r.incident = ? AND d.state NOT IN ('landed', 'not-promised')",
             )
           : 0;
+      const promise = JSON.parse(i.promise) as Promise_;
+      const cause = (JSON.parse(i.loss) as Loss).causes[0]!;
       return {
         flow: i.flow_name,
         headline: i.headline,
-        because: i.because,
+        because: forOwner(cause, { promise, step: (id) => id }),
+        still: i.closed !== null && stillBroken(versionsOf(store, i.flow), { kind: 'loss', ...i }),
         records,
         firstAt: i.first_at,
         foundAt: i.opened,

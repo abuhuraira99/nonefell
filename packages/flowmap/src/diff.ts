@@ -126,7 +126,7 @@ function leaves(value: unknown): Map<string, string> {
 
 function settingWords(path: string): string {
   if (/conditions.*leftValue|value1$/.test(path)) return 'the field the condition looks at';
-  if (/conditions.*rightValue|value2$/.test(path)) return 'the value the condition wants';
+  if (/conditions.*rightValue|value2$/.test(path)) return 'the value it asks for';
   if (/conditions.*operation/.test(path)) return 'how the condition compares';
   if (/jsCode|functionCode|pythonCode/.test(path)) return 'the code';
   if (/^url$/.test(path)) return 'the address';

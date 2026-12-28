@@ -75,11 +75,15 @@ export const jsonApi: End = {
     s['repeatHeader']
       ? {
           kind: 'native',
-          words: `Drops a repeat with the same ${s['repeatHeader']}`,
+          words: 'Can’t be made twice. This place drops a repeat by itself',
           keepsKeyMs: 12 * 3_600_000,
         }
       : s['search']
-        ? { kind: 'look', words: 'Is searched before anything is written', settleMs: 5_000 }
+        ? {
+            kind: 'look',
+            words: 'Is looked for first. If it is there, nothing is sent',
+            settleMs: 5_000,
+          }
         : { kind: 'none', words: 'It can’t be searched and has no protection against repeats' },
 
   async list(s, ask, { since, cursor }) {
