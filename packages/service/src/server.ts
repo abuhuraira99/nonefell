@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import pg from 'pg';
 import { allEnds, polite, type Database, type Manners } from '@nonefell/connectors';
@@ -48,7 +49,29 @@ const openPostgres = async (address: string): Promise<Database> => {
   return client as unknown as Database;
 };
 
+/** Two services on one folder would send the same things. The second one doesn't start. */
+function claimFolder(folder: string): () => void {
+  mkdirSync(folder, { recursive: true });
+  const file = join(folder, 'running');
+  const other = existsSync(file) ? Number(readFileSync(file, 'utf8')) : 0;
+  if (other && other !== process.pid && isAlive(other))
+    throw new Error(
+      `Nonefell already runs on ${folder} (process ${other}). If it doesn't, delete the file “running” in there`,
+    );
+  writeFileSync(file, String(process.pid));
+  return () => rmSync(file, { force: true });
+}
+function isAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return (e as { code?: string }).code === 'EPERM';
+  }
+}
+
 export async function serve(o: Options): Promise<Running> {
+  const unlock = claimFolder(o.folder);
   const stores = new Stores(o.folder, o.vault);
   const now = o.now ?? Date.now;
   const watcher: Watcher = {
@@ -136,6 +159,7 @@ export async function serve(o: Options): Promise<Running> {
         server.closeAllConnections();
       });
       stores.close();
+      unlock();
     },
   };
 }
@@ -160,6 +184,7 @@ async function turn(
   keepDays: number,
 ): Promise<{ flows: number; trouble: number }> {
   const started = Date.now();
+  await resume(s);
   let flows = 0;
   let trouble = 0;
   for (const c of s.stores.clients()) {

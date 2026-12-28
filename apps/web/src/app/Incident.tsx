@@ -92,8 +92,13 @@ export function Incident({
           onGo={(records) =>
             void task.run(async () =>
               setReplay(
-                (await post<{ replay: string }>(`${base}/approve`, { records, incident: v.id }))
-                  .replay,
+                (
+                  await post<{ replay: string }>(`${base}/approve`, {
+                    records,
+                    incident: v.id,
+                    seen: Object.fromEntries(plan.rehearsals.map((r) => [r.record, r.seen])),
+                  })
+                ).replay,
               ),
             )
           }
@@ -286,6 +291,15 @@ function Rehearsal({
                   .filter((p) => p.trouble)
                   .map((p) => p.trouble)
                   .join('. ')}
+          </p>
+        )}
+        {plan.proof.some((p) => p.unseen?.length) && (
+          <p>
+            {[...new Set(plan.proof.flatMap((p) => p.unseen ?? []))]
+              .slice(0, 5)
+              .map((f) => `“${f}”`)
+              .join(', ')}{' '}
+            can’t be read back at the far end, so nobody could compare that. Look at it yourself.
           </p>
         )}
         {reasons.length > 0 && (

@@ -194,7 +194,16 @@ describe('what it keeps', () => {
       };
       return [customer.email, customer.name, number];
     });
-    expect(people.filter((x) => bytes.includes(Buffer.from(x).toString('latin1')))).toEqual([]);
+    // A “#” is also byte 35, which is common in the headers of a database page. So an order number
+    // only counts when it stands in text: something printable before it, and no more digits after it.
+    const found = people.flatMap((x) => {
+      const text = Buffer.from(x).toString('latin1');
+      const at = /^#\d+$/.test(x)
+        ? bytes.search(new RegExp(`(?<=[\\x20-\\x7e])${text}(?![0-9a-z])`))
+        : bytes.indexOf(text);
+      return at < 0 ? [] : [JSON.stringify(bytes.slice(at - 24, at + x.length + 24))];
+    });
+    expect(found).toEqual([]);
     for (const secret of ['read-orders', 'write-mail', 'n8n-secret-key', OWNER.password])
       expect(bytes).not.toContain(secret);
     expect(bytes).toContain('"v":"GB"');

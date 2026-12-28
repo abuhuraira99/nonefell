@@ -63,6 +63,12 @@ export function planReplay(
           do: 'refuse',
           why: 'Only part of it arrived. Sending the whole again would repeat that part',
         };
+      if (leg.expected > 1)
+        return {
+          end,
+          do: 'refuse',
+          why: `${leg.expected} are missing here, one for each line. Nonefell can only make one for a whole record`,
+        };
       if (leg.why?.includes('removed afterwards'))
         return { end, do: 'refuse', why: 'It was there and someone removed it' };
       const protection = protections.get(end);

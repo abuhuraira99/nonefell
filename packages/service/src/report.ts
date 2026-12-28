@@ -134,7 +134,12 @@ export function monthly(store: ClientStore, client: string, month: string, now: 
     totals: {
       followed: flows.reduce((s, f) => s + f.followed, 0),
       landed: flows.reduce((s, f) => s + f.landed, 0),
-      lost: losses.reduce((s, l) => s + l.records, 0),
+      // One record can be part of two incidents. It was lost once.
+      lost: db.one<{ n: number }>(
+        "SELECT count(DISTINCT i.flow || '|' || r.record) AS n FROM incidents i JOIN incident_records r ON r.incident = i.id WHERE i.kind = 'loss' AND COALESCE(i.verdict, '') != 'false-alarm' AND i.first_at >= ? AND i.first_at < ?",
+        from,
+        until,
+      )!.n,
       putBack: losses.reduce((s, l) => s + l.putBack, 0),
       open: losses.reduce((s, l) => s + l.open, 0),
       typicalFindMs: middle(losses.map((l) => Math.max(0, l.foundAt - l.firstAt))),

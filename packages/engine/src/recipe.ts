@@ -131,16 +131,18 @@ export function prove(
   target: string,
   end: string,
   examples: readonly Example[],
-): Recipe & { readonly trouble?: string } {
+): Recipe & { readonly trouble?: string; readonly unseen?: readonly string[] } {
   let rebuilt = 0;
   let trouble: string | undefined;
+  const unseen = new Set<string>();
   for (const e of examples) {
     try {
       const made = flatten(rebuild(map, target, e.trigger, e.answers).body);
       const there = flatten(e.arrived);
-      const names = Object.keys(made).filter((n) => canonical(made[n]) !== '');
-      const known = names.filter((n) => there[n] !== undefined);
+      // An empty value where the real one had something is as wrong as another value.
+      const known = Object.keys(made).filter((n) => there[n] !== undefined);
       const wrong = known.find((n) => canonical(made[n]) !== canonical(there[n]));
+      for (const n of Object.keys(made)) if (there[n] === undefined) unseen.add(n);
       if (wrong) trouble ??= `“${wrong}” came out different`;
       else if (known.length === 0)
         trouble ??= 'Nothing it sends can be recognised at the other end';
@@ -150,7 +152,13 @@ export function prove(
       trouble ??= error.message;
     }
   }
-  return { end, rebuilt, tried: examples.length, ...(trouble ? { trouble } : {}) };
+  return {
+    end,
+    rebuilt,
+    tried: examples.length,
+    ...(trouble ? { trouble } : {}),
+    ...(unseen.size > 0 ? { unseen: [...unseen].slice(0, 8) } : {}),
+  };
 }
 
 /** Steps whose own answers a later step needs, in the order they have to be done. */

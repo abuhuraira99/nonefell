@@ -11,8 +11,10 @@ import {
   PROVEN,
   rebuild,
   settled,
+  sourceName,
   unchangedSince,
   type Answers,
+  type Cells,
   type Example,
   type FieldPair,
   type Judgement,
@@ -35,6 +37,7 @@ import {
 } from '@nonefell/connectors';
 import { Unreadable, type FlowMap } from '@nonefell/flowmap';
 import type { ClientStore } from './store.ts';
+import { digest } from './vault.ts';
 import {
   endOf,
   flowOf,
@@ -49,8 +52,13 @@ type Json = Record<string, unknown>;
 /** A fault to be shown to the person, with a reason they can act on. */
 export class Refused extends Error {}
 
+/** Another process is carrying this replay. It goes on there, and nothing is wrong. */
+class Taken extends Error {}
+
 export interface Rehearsal {
   readonly record: string;
+  /** Stands for exactly these messages. An approval names it, so that nothing else can be sent. */
+  readonly seen: string;
   readonly steps: readonly (PlanStep & {
     readonly noun: string;
     readonly body?: Json;
@@ -66,6 +74,8 @@ export interface Prepared {
     readonly rebuilt: number;
     readonly tried: number;
     readonly trouble?: string;
+    /** Fields that are sent and can't be read back, so nobody could compare them. */
+    readonly unseen?: readonly string[];
   }[];
 }
 
@@ -73,6 +83,9 @@ interface Work {
   readonly flow: FlowRow;
   readonly promise: Promise_;
   readonly map: FlowMap;
+  readonly version: string;
+  /** When a step, or anything that feeds it, was last changed. */
+  readonly changed: (step: string) => number;
   readonly targets: Readonly<Record<string, string>>;
   readonly recipes: ReadonlyMap<string, Recipe>;
   readonly proof: Prepared['proof'];
@@ -110,6 +123,7 @@ async function runData(
 function answersOf(
   run: N8nExecution,
   key: string,
+  identity: FieldPair,
   store: ClientStore,
 ): { trigger: Json; answers: Record<string, Json> } | null {
   const data = run.data?.resultData?.runData ?? {};
@@ -123,7 +137,13 @@ function answersOf(
   if (!first) return null;
   // A run that handled several records at once can't be split safely here.
   if ((ran[0]!.run.data?.main?.[0]?.length ?? 0) !== 1) return null;
-  if (!Object.values(flatten(first)).some((v) => store.print(canonical(v)) === key)) return null;
+  // The ID has to stand in the field of the ID. An order may name another one, such as the one it replaces.
+  const own = Object.entries(flatten(first)).some(
+    ([name, v]) =>
+      (name === identity.from || name.endsWith(`.${identity.from}`)) &&
+      store.print(canonical(v, identity.as)) === key,
+  );
+  if (!own) return null;
   const answers: Record<string, Json> = {};
   for (const { name, run: r } of ran.slice(1)) {
     const items = r.data?.main?.flat() ?? [];
@@ -154,10 +174,33 @@ async function readAgain(
   return out;
 }
 
+/** The run that handled this very record. The newest one counts, as long as it is really its own. */
+async function ownRun(
+  store: ClientStore,
+  flow: FlowRow,
+  promise: Promise_,
+  key: string,
+  w: Watcher,
+): Promise<{ trigger: Json; answers: Record<string, Json> } | null> {
+  const identity = promise.to.find((d) => d.identity)?.identity;
+  if (!identity) return null;
+  const runs = store.db.all<{ run: string }>(
+    'SELECT k.run FROM run_keys k JOIN runs r ON r.flow = k.flow AND r.id = k.run WHERE k.flow = ? AND k.key = ? ORDER BY r.started DESC LIMIT 6',
+    flow.id,
+    key,
+  );
+  for (const { run } of runs) {
+    const data = await runData(store, flow, run, w);
+    const own = data ? answersOf(data, key, identity, store) : null;
+    if (own) return own;
+  }
+  return null;
+}
+
 const rowsOf = (store: ClientStore, flow: string, ids: readonly string[]): DepartureRow[] =>
   ids.flatMap((id) =>
     store.db.all<DepartureRow>(
-      'SELECT id, key, at, cells, parts, again, state, legs FROM departures WHERE flow = ? AND id = ?',
+      'SELECT id, key, at, cells, parts, again, due, state, legs FROM departures WHERE flow = ? AND id = ?',
       flow,
       id,
     ),
@@ -230,7 +273,18 @@ async function prepare(store: ClientStore, flowId: string, w: Watcher): Promise<
     recipes.set(d.end, best.made);
     proof.push(best.made);
   }
-  return { flow, promise, map, targets, recipes, proof, protections, shape };
+  return {
+    flow,
+    promise,
+    map,
+    version: versions.at(-1)!.id,
+    changed: (step) => unchangedSince(versions, step),
+    targets,
+    recipes,
+    proof,
+    protections,
+    shape,
+  };
 }
 
 type Past = Omit<Example, 'trigger'> & { trigger?: Json; source: Json };
@@ -251,7 +305,7 @@ function exampleReader(
   let sources: Map<string, Json> | undefined;
   return async (end, promise, since, connector, settings) => {
     const past = store.db.all<DepartureRow>(
-      "SELECT id, key, at, cells, parts, again, state, legs FROM departures WHERE flow = ? AND state = 'landed' AND at >= ? ORDER BY at DESC LIMIT ?",
+      "SELECT id, key, at, cells, parts, again, due, state, legs FROM departures WHERE flow = ? AND state = 'landed' AND at >= ? ORDER BY at DESC LIMIT ?",
       flow.id,
       since,
       EXAMPLES,
@@ -269,18 +323,7 @@ function exampleReader(
     for (const p of past) {
       const leg = (JSON.parse(p.legs ?? '[]') as Leg[])[promise.to.findIndex((d) => d.end === end)];
       const row = arrived.get(leg?.arrivals[0] ?? '');
-      const run = p.key
-        ? store.db.one<{ run: string }>(
-            'SELECT run FROM run_keys WHERE flow = ? AND key = ? ORDER BY run DESC',
-            flow.id,
-            p.key,
-          )?.run
-        : undefined;
-      if (run && !kept.has(p.id))
-        kept.set(
-          p.id,
-          await runData(store, flow, run, w).then((r) => (r ? answersOf(r, p.key!, store) : null)),
-        );
+      if (p.key && !kept.has(p.id)) kept.set(p.id, await ownRun(store, flow, promise, p.key, w));
       const own = kept.get(p.id) ?? null;
       const source = sources.get(p.id);
       if (!row || (!own && !source)) continue;
@@ -326,34 +369,36 @@ async function triggerFor(
   r: DepartureRow,
   w: Watcher,
 ): Promise<{ trigger: Json; answers: Answers }> {
-  const run = r.key
-    ? store.db.one<{ run: string }>(
-        'SELECT run FROM run_keys WHERE flow = ? AND key = ? ORDER BY run DESC',
-        work.flow.id,
-        r.key,
-      )?.run
-    : undefined;
-  if (run && r.key) {
-    const data = await runData(store, work.flow, run, w);
-    const kept = data ? answersOf(data, r.key, store) : null;
+  const kept = r.key ? await ownRun(store, work.flow, work.promise, r.key, w) : null;
+  if (kept) {
     // Only answers of steps that really did their work may be used again.
     const landed = new Set(
       (JSON.parse(r.legs ?? '[]') as Leg[])
         .filter((l) => l.arrivals.length > 0)
         .map((l) => work.targets[l.end]),
     );
-    if (kept)
-      return {
-        trigger: kept.trigger,
-        answers: Object.fromEntries(
-          Object.entries(kept.answers).filter(([name]) => landed.has(name)),
-        ),
-      };
+    return {
+      trigger: kept.trigger,
+      answers: Object.fromEntries(
+        Object.entries(kept.answers).filter(([name]) => landed.has(name)),
+      ),
+    };
   }
   const source = (await readAgain(store, work.flow, [r], w)).get(r.id);
   if (!source) throw new Refused('The record can’t be read at its start any more');
   return { trigger: wrap(source, work.shape), answers: {} };
 }
+
+/** What a message says, in one short print. */
+const sealOfBody = (body: Json): string =>
+  digest(JSON.stringify(Object.entries(flatten(body)).sort(([a], [b]) => (a < b ? -1 : 1))));
+const sealOf = (work: Work, steps: Rehearsal['steps']): string =>
+  digest(
+    JSON.stringify([
+      work.version,
+      steps.map((s) => [s.end, s.do, s.body ? sealOfBody(s.body) : (s.after ?? '')]),
+    ]),
+  );
 
 /** Shows exactly what would be sent. Nothing leaves. */
 export async function rehearse(
@@ -397,12 +442,26 @@ export async function rehearse(
         return { ...common, do: 'refuse' as const, why: error.message };
       }
     });
-    rehearsals.push({ record: r.id, steps });
+    rehearsals.push({ record: r.id, steps, seen: sealOf(work, steps) });
   }
   return { rehearsals, proof: work.proof };
 }
 
+/** Two connections to the same address are one place. Keys and names don't matter for that. */
+function placeOf(store: ClientStore, end: string): string {
+  const e = store.db.one<{ kind: string; settings: string }>(
+    'SELECT kind, settings FROM ends WHERE id = ?',
+    end,
+  )!;
+  const s = store.unlock<Settings>(e.settings);
+  const open = Object.entries(s)
+    .filter(([k]) => ['url', 'sheet', 'tab', 'type', 'base', 'table', 'shop'].includes(k))
+    .sort(([a], [b]) => (a < b ? -1 : 1));
+  return open.length > 0 ? digest(JSON.stringify([e.kind, open])) : end;
+}
+
 interface SendRow {
+  seen: string | null;
   id: string;
   replay: string;
   record: string;
@@ -426,11 +485,18 @@ export async function approve(
   records: readonly string[],
   who: string,
   w: Watcher,
+  /** What the person saw, for each record. */
+  seen?: Readonly<Record<string, string>>,
 ): Promise<string> {
   const { rehearsals } = await rehearse(store, flowId, records, w);
+  if (seen && rehearsals.some((r) => seen[r.record] !== r.seen))
+    throw new Refused(
+      'Something changed since you looked: the flow, the record or the far end. Look at the messages again',
+    );
   const work = await prepare(store, flowId, w);
   const id = randomUUID();
   const places = orderOf(work.map, Object.values(work.targets));
+  const rows = new Map(rowsOf(store, flowId, records).map((x) => [x.id, x]));
   let planned = 0;
   store.db.write(() => {
     store.db.run(
@@ -444,10 +510,17 @@ export async function approve(
     for (const r of rehearsals) {
       for (const s of r.steps) {
         if (s.do !== 'send') continue;
-        const key = store.sendKey(flowId, r.record, s.end);
+        const row = rows.get(r.record)!;
+        const d = work.promise.to.find((x) => x.end === s.end)!;
+        const id_ = (JSON.parse(row.cells) as Cells)[sourceName(d.identity!)]?.p ?? row.id;
+        // The key belongs to the place and the record. Another flow that leads there gets the same one.
+        const key = store.sendKey(placeOf(store, s.end), id_);
+        const before = store.db.one<{ state: string }>('SELECT state FROM made WHERE key = ?', key);
+        if (before && before.state !== 'failed' && before.state !== 'refused') continue;
         const step = work.targets[s.end]!;
         planned += store.db.run(
-          'INSERT INTO sends (id, replay, record, end, step, place, way, key, state) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
+          'INSERT INTO sends (seen, id, replay, record, end, step, place, way, key, state) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
+          s.body ? sealOfBody(s.body) : null,
           randomUUID(),
           id,
           r.record,
@@ -483,6 +556,8 @@ export async function carryOn(store: ClientStore, replay: string, w: Watcher): P
   busy.add(replay);
   try {
     await carry(store, replay, w);
+  } catch (error) {
+    if (!(error instanceof Taken)) throw error;
   } finally {
     busy.delete(replay);
   }
@@ -499,8 +574,8 @@ export const interrupted = (store: ClientStore): string[] =>
 async function carry(store: ClientStore, replay: string, w: Watcher): Promise<void> {
   const wait = w.wait ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const { db } = store;
-  const head = db.one<{ flow: string; state: string }>(
-    'SELECT flow, state FROM replays WHERE id = ?',
+  const head = db.one<{ flow: string; state: string; asked: number }>(
+    'SELECT flow, state, asked FROM replays WHERE id = ?',
     replay,
   );
   if (!head || !['first', 'rest'].includes(head.state)) return;
@@ -515,6 +590,7 @@ async function carry(store: ClientStore, replay: string, w: Watcher): Promise<vo
       all.filter((s) => s.record === record).sort((a, b) => a.place - b.place),
       w,
       wait,
+      head.asked,
     );
     if (i === 0) {
       if (!ok) {
@@ -561,11 +637,14 @@ async function putOne(
   sends: readonly SendRow[],
   w: Watcher,
   wait: (ms: number) => Promise<void>,
+  approved: number,
 ): Promise<boolean> {
   const { db } = store;
+  /** What this process believes the journal says. If it says something else, another one is at work. */
+  let held: Pick<Send, 'state' | 'attempts'> = { state: 'planned', attempts: 0 };
   const save = (s: Send, answer?: Json): void => {
-    db.run(
-      'UPDATE sends SET state = ?, left_at = ?, attempts = ?, note = ?, answer = COALESCE(?, answer), done_at = ? WHERE id = ?',
+    const written = db.run(
+      'UPDATE sends SET state = ?, left_at = ?, attempts = ?, note = ?, answer = COALESCE(?, answer), done_at = ? WHERE id = ? AND state = ? AND attempts = ?',
       s.state,
       s.leftAt ?? null,
       s.attempts,
@@ -573,6 +652,16 @@ async function putOne(
       answer ? store.lock(answer) : null,
       settled(s) ? w.ask.now() : null,
       s.id,
+      held.state,
+      held.attempts,
+    );
+    if (written !== 1) throw new Taken();
+    held = s;
+    db.run(
+      'INSERT INTO made (key, state, at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET state = excluded.state, at = excluded.at',
+      s.key,
+      s.state,
+      w.ask.now(),
     );
   };
   const [row] = rowsOf(store, work.flow.id, [record]);
@@ -581,6 +670,7 @@ async function putOne(
   let good = true;
   for (const sendRow of sends) {
     let s = toSend(sendRow);
+    held = s;
     const { connector, settings } = endOf(store, w.ends, s.end);
     const protection = work.protections.get(s.end)!;
     const d = work.promise.to.find((x) => x.end === s.end)!;
@@ -609,7 +699,15 @@ async function putOne(
         const { body } = rebuild(work.map, work.targets[s.end]!, known.trigger, known.answers);
         const value = idOf(known.trigger, body, d.identity!);
         if (act.act === 'send') {
+          const changed = work.changed(work.targets[s.end]!) > approved;
+          if (changed || (sendRow.seen !== null && sealOfBody(body) !== sendRow.seen))
+            throw new Refused(
+              changed
+                ? 'The flow was changed after this was approved. Look at the message again'
+                : 'The message would say something else than the one that was approved',
+            );
           // Written down first. If the power goes now, the next start knows that this may have left.
+          // The same stroke makes sure that no other process sends it as well.
           s = leaving(s, w.ask.now());
           save(s);
           const reply = await connector.send!(settings, w.ask, {

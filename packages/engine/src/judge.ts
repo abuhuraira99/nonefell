@@ -1,6 +1,7 @@
 import type {
   Arrival,
   Cell,
+  Cells,
   Condition,
   Departure,
   Destination,
@@ -30,8 +31,13 @@ const WEIGHT: Record<LegState, number> = {
 };
 
 export function promised(departure: Departure, when: readonly Condition[]): boolean {
+  return [departure.cells, ...(departure.again ?? [])].some((cells) => fits(cells, when));
+}
+
+/** Does this version of a record fall under the promise? */
+export function fits(cells: Cells, when: readonly Condition[]): boolean {
   return when.every((c) => {
-    const cell = departure.cells[c.field];
+    const cell = cells[c.field];
     if (c.op === 'filled') return !isBlank(cell);
     if (c.op === 'empty') return isBlank(cell);
     const hit = cell !== undefined && c.prints.includes(cell.p);
@@ -70,12 +76,22 @@ export function judge(input: JudgeInput): Judgement {
     };
   }
   const legs = promise.to.map((d) => judgeLeg(input, d));
-  const state = legs.reduce<LegState>(
+  return { record: departure.id, at: departure.at, state: overall(legs), legs };
+}
+
+/** The state that speaks for all legs. */
+export function overall(legs: readonly Pick<Leg, 'state'>[]): LegState {
+  if (legs.length > 0 && legs.every((l) => l.state === 'not-promised')) return 'not-promised';
+  return legs.reduce<LegState>(
     (worst, leg) => (WEIGHT[leg.state] > WEIGHT[worst] ? leg.state : worst),
     'landed',
   );
-  return { record: departure.id, at: departure.at, state, legs };
 }
+
+const OPEN: ReadonlySet<LegState> = new Set(['on-way', 'late', 'missing', 'cant-tell']);
+/** Something may still change at one of the places, whatever the others say. */
+export const unsettled = (legs: readonly Pick<Leg, 'state'>[]): boolean =>
+  legs.some((l) => OPEN.has(l.state));
 
 function judgeLeg(input: JudgeInput, destination: Destination): Leg {
   const { departure, promise, now } = input;
@@ -85,7 +101,9 @@ function judgeLeg(input: JudgeInput, destination: Destination): Leg {
   const expected =
     destination.count === 'per-part' ? Math.max(departure.parts ?? 1, 1) : destination.count;
   const within = destination.withinMs ?? promise.withinMs;
-  const deadline = departure.at + within + CLOCK_SLACK;
+  // Some records fall under the promise later than they came in, when they are paid for example.
+  const start = departure.due ?? departure.at;
+  const deadline = start + within + CLOCK_SLACK;
   const skew = sight?.skewMs ?? 0;
   const confidence = here.length > 0 ? input.confidence?.get(here[0]!.id) : undefined;
   const base = {
@@ -97,12 +115,12 @@ function judgeLeg(input: JudgeInput, destination: Destination): Leg {
 
   if (here.length > expected) {
     const at = Math.min(...here.map((a) => a.at)) - skew;
-    return { ...base, state: 'doubled', at, tookMs: Math.max(0, at - departure.at) };
+    return { ...base, state: 'doubled', at, tookMs: Math.max(0, at - start) };
   }
 
   if (here.length < expected) {
     const partly = here.length > 0 ? `${here.length} of ${expected} arrived` : undefined;
-    const cloud = whyUnsure(sight, deadline, departure.at);
+    const cloud = whyUnsure(sight, deadline, start);
     if (input.doubtful?.has(destination.end)) {
       return {
         ...base,
@@ -120,7 +138,7 @@ function judgeLeg(input: JudgeInput, destination: Destination): Leg {
   }
 
   const at = Math.max(...here.map((a) => a.at)) - skew;
-  const timed = { at, tookMs: Math.max(0, at - departure.at) };
+  const timed = { at, tookMs: Math.max(0, at - start) };
   const changes = here.flatMap((a) => compare(departure, a, destination));
   const emptyFields = destination.filled.filter((f) => here.some((a) => isBlank(a.cells[f])));
   if (changes.length > 0 || emptyFields.length > 0) {

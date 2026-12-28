@@ -4,17 +4,21 @@ import {
   because,
   departure,
   explain,
+  fits,
   follow,
   groupBy,
   headline,
   learn,
+  overall,
   readiness,
   RunIndex,
   sourceName,
   tooQuiet,
+  unsettled,
   type Arrival,
   type Cells,
   type Departure,
+  type Destination,
   type FieldPair,
   type Judgement,
   type Leg,
@@ -35,8 +39,8 @@ const MIN = 60_000;
 const DAY = 86_400_000;
 /** How many records are judged in one go. */
 const BATCH = 4_000;
-/** The other side's clock and ours differ, so each reading overlaps the last one a little. */
-const OVERLAP = 2 * MIN;
+/** Two clocks differ, and a slow save is dated when it began. So the last ten minutes are read again. */
+const OVERLAP = 10 * MIN;
 const BAD: ReadonlySet<string> = new Set(['missing', 'late', 'doubled', 'changed']);
 
 export interface FlowRow {
@@ -65,6 +69,7 @@ interface SightRow {
   trouble: string | null;
   trouble_since: number | null;
   retry_at: number | null;
+  asked: number | null;
 }
 
 export interface Watcher {
@@ -109,11 +114,11 @@ export async function look(store: ClientStore, flowId: string, w: Watcher): Prom
   const trouble: string[] = [];
   let read = 0;
   read += await readEnd(store, flow, flow.source, w, trouble, (rows) =>
-    saveDepartures(store, flow, promise, rows, keep),
+    saveDepartures(store, flow, promise, rows, keep, w.ask.now()),
   );
   for (const d of promise.to)
-    read += await readEnd(store, flow, d.end, w, trouble, (rows) =>
-      saveArrivals(store, flow, promise, d.end, rows, keep),
+    read += await readEnd(store, flow, d.end, w, trouble, (rows, renamed) =>
+      saveArrivals(store, flow, promise, d.end, rows, keep, renamed),
     );
   await readRuns(store, flow, w, keep, trouble);
   const now = w.ask.now();
@@ -128,7 +133,7 @@ async function readEnd(
   end: string,
   w: Watcher,
   trouble: string[],
-  save: (rows: readonly SeenRow[]) => number,
+  save: (rows: readonly SeenRow[], renamed: Map<string, string>) => number,
 ): Promise<number> {
   const { db } = store;
   const now = w.ask.now();
@@ -144,49 +149,60 @@ async function readEnd(
   let read = 0;
   try {
     if (connector.id === 'inbox') {
-      const rows = db.all<{ id: string; at: number; row: string }>(
-        'SELECT id, at, row FROM inbox WHERE end = ? ORDER BY at LIMIT 20000',
+      const rows = db.all<{ id: string; at: number; got: number; row: string }>(
+        'SELECT id, at, got, row FROM inbox WHERE end = ? AND got > ? ORDER BY got LIMIT 20000',
         end,
+        Number(s.cursor ?? 0),
       );
       db.write(() => {
-        read = save(rows.map((r) => ({ id: r.id, at: r.at, row: JSON.parse(r.row) as unknown })));
-        // The readable copy has done its work.
-        for (const r of rows) db.run('DELETE FROM inbox WHERE end = ? AND id = ?', end, r.id);
+        read = save(
+          rows.map((r) => ({ id: r.id, at: r.at, row: JSON.parse(r.row) as unknown })),
+          new Map(),
+        );
+        const got = rows.at(-1)?.got ?? Number(s.cursor ?? 0);
         db.run(
-          'UPDATE sights SET read_through = ?, trouble = NULL WHERE flow = ? AND end = ?',
-          now,
+          'UPDATE sights SET cursor = ?, read_through = ?, trouble = NULL WHERE flow = ? AND end = ?',
+          String(got),
+          rows.length === 20_000 ? s.read_through : now,
           flow.id,
           end,
         );
+        clearInbox(store, end);
       });
       return read;
     }
     let cursor = s.cursor ?? undefined;
+    // A list that was begun earlier only knows what was there when it was begun.
+    const asked = cursor ? (s.asked ?? 0) : now;
     const since = Math.max(flow.follow_from, s.since - OVERLAP);
     const everything: string[] = [];
-    let whole = true;
+    const renamed = new Map<string, string>();
+    // Half a list can't show what is gone.
+    let whole = cursor === undefined;
     for (let pages = 0; pages < 60; pages += 1) {
       const page = await connector.list(settings, w.ask, { since, ...(cursor ? { cursor } : {}) });
       whole &&= page.whole === true;
       db.write(() => {
-        read += save(page.rows);
+        read += save(page.rows, renamed);
         if (whole) everything.push(...page.rows.map((r) => r.id));
         if (page.cursor)
           db.run(
-            'UPDATE sights SET cursor = ? WHERE flow = ? AND end = ?',
+            'UPDATE sights SET cursor = ?, asked = ? WHERE flow = ? AND end = ?',
             page.cursor,
+            asked,
             flow.id,
             end,
           );
         else {
-          const through = page.readThrough!;
+          const through = Math.min(page.readThrough!, asked);
           db.run(
-            'UPDATE sights SET cursor = NULL, since = ?, read_through = ?, retry_at = NULL WHERE flow = ? AND end = ?',
+            'UPDATE sights SET cursor = NULL, asked = NULL, since = ?, read_through = ?, retry_at = NULL WHERE flow = ? AND end = ?',
             through,
             through,
             flow.id,
             end,
           );
+          if (end !== flow.source) buryLost(store, flow.id, end, renamed, now);
           if (whole && end !== flow.source) markGone(store, flow.id, end, everything, now);
         }
       });
@@ -218,12 +234,38 @@ async function readEnd(
   return read;
 }
 
+/** An order that is paid later falls under the promise from that moment on, and not from when it came in. */
+function edited(
+  store: ClientStore,
+  flow: string,
+  promise: Promise_,
+  id: string,
+  cells: Cells,
+  now: number,
+): void {
+  const r = store.db.one<{ cells: string; again: string | null; due: number | null }>(
+    'SELECT cells, again, due FROM departures WHERE flow = ? AND id = ?',
+    flow,
+    id,
+  )!;
+  const before = [JSON.parse(r.cells) as Cells, ...(JSON.parse(r.again ?? '[]') as Cells[])];
+  if (r.due !== null || !fits(cells, promise.when) || before.some((c) => fits(c, promise.when)))
+    return;
+  store.db.run(
+    'UPDATE departures SET due = ?, state = NULL, open = 1 WHERE flow = ? AND id = ?',
+    now,
+    flow,
+    id,
+  );
+}
+
 function saveDepartures(
   store: ClientStore,
   flow: FlowRow,
   promise: Promise_,
   rows: readonly SeenRow[],
   keep: ReadonlySet<string>,
+  now: number,
 ): number {
   let fresh = 0;
   const [first, ...rest] = [
@@ -234,14 +276,16 @@ function saveDepartures(
     if (r.at < flow.follow_from) continue;
     const d = departure(r, promise, store.print, keep);
     const cells = JSON.stringify(d.cells);
-    const known = store.db.one<{ cells: string }>(
-      'SELECT cells FROM departures WHERE flow = ? AND id = ?',
+    const known = store.db.one<{ cells: string; again: string | null }>(
+      'SELECT cells, again FROM departures WHERE flow = ? AND id = ?',
       flow.id,
       d.id,
     );
     if (known) {
       // The record was edited at its start. Both versions count as true.
-      if (known.cells !== cells)
+      const seen = known.cells === cells || (known.again?.includes(cells) ?? false);
+      if (!seen) edited(store, flow.id, promise, d.id, d.cells, now);
+      if (!seen)
         store.db.run(
           "UPDATE departures SET again = json_insert(COALESCE(again, '[]'), '$[#]', json(?)) WHERE flow = ? AND id = ? AND COALESCE(json_array_length(again), 0) < 5",
           cells,
@@ -260,6 +304,7 @@ function saveDepartures(
             d.key,
           );
     if (twin) {
+      edited(store, flow.id, promise, twin.id, d.cells, now);
       store.db.run(
         "UPDATE departures SET again = json_insert(COALESCE(again, '[]'), '$[#]', json(?)) WHERE flow = ? AND id = ? AND COALESCE(json_array_length(again), 0) < 5",
         cells,
@@ -294,6 +339,84 @@ function saveDepartures(
   return fresh;
 }
 
+/** Judges the record with this ID once more. */
+function reopen(
+  store: ClientStore,
+  flow: string,
+  promise: Promise_,
+  destination: Destination,
+  key: string,
+): void {
+  if (!destination.identity) return;
+  const name = sourceName(destination.identity);
+  const primary = promise.to.find((d) => d.identity)!.identity!;
+  if (name === sourceName(primary))
+    store.db.run(
+      'UPDATE departures INDEXED BY departures_key SET state = NULL, open = 1 WHERE flow = ? AND key = ? AND open = 0',
+      flow,
+      key,
+    );
+  else
+    store.db.run(
+      'UPDATE departures SET state = NULL, open = 1 WHERE flow = ? AND id IN (SELECT id FROM record_keys WHERE flow = ? AND field = ? AND key = ?) AND open = 0',
+      flow,
+      flow,
+      name,
+      key,
+    );
+}
+
+/** An ID that was in the list before and is in no row now was removed by someone. That is remembered. */
+function buryLost(
+  store: ClientStore,
+  flow: string,
+  end: string,
+  renamed: ReadonlyMap<string, string>,
+  now: number,
+): void {
+  const { db } = store;
+  for (const [key, row] of renamed) {
+    if (
+      db.one(
+        'SELECT 1 FROM arrivals WHERE flow = ? AND end = ? AND key = ? AND gone_at IS NULL',
+        flow,
+        end,
+        key,
+      )
+    )
+      continue;
+    db.run(
+      "INSERT INTO arrivals (flow, end, id, key, at, cells, gone_at) VALUES (?, ?, ?, ?, ?, '{}', ?) ON CONFLICT (flow, end, id) DO UPDATE SET gone_at = excluded.gone_at",
+      flow,
+      end,
+      `${row}|was|${key}`,
+      key,
+      now,
+      now,
+    );
+  }
+}
+
+/** The readable copy goes as soon as every flow that reads this address has seen it. */
+function clearInbox(store: ClientStore, end: string): void {
+  const { db } = store;
+  const readers = db
+    .all<{ id: string; source: string; promise: string }>('SELECT id, source, promise FROM flows')
+    .filter(
+      (f) => f.source === end || (JSON.parse(f.promise) as Promise_).to.some((d) => d.end === end),
+    );
+  const seen = readers.map((f) =>
+    Number(
+      db.one<{ cursor: string | null }>(
+        'SELECT cursor FROM sights WHERE flow = ? AND end = ?',
+        f.id,
+        end,
+      )?.cursor ?? 0,
+    ),
+  );
+  db.run('DELETE FROM inbox WHERE end = ? AND got <= ?', end, Math.min(...seen));
+}
+
 function saveArrivals(
   store: ClientStore,
   flow: FlowRow,
@@ -301,6 +424,8 @@ function saveArrivals(
   end: string,
   rows: readonly SeenRow[],
   keep: ReadonlySet<string>,
+  /** Rows that carry another ID than before: the old ID, and the row. */
+  renamed: Map<string, string>,
 ): number {
   const { db } = store;
   const destination = promise.to.find((d) => d.end === end)!;
@@ -315,6 +440,17 @@ function saveArrivals(
       a.id,
     );
     if (known?.cells === cells && known.gone_at === null) continue;
+    if (known && known.key !== null && known.key !== a.key) {
+      // In a sheet the rows move up when one is deleted. Whoever owned this row has to be judged again.
+      renamed.set(known.key, a.id);
+      reopen(store, flow.id, promise, destination, known.key);
+      db.run(
+        'UPDATE arrivals SET record = NULL WHERE flow = ? AND end = ? AND id = ?',
+        flow.id,
+        end,
+        a.id,
+      );
+    }
     if (known)
       db.run(
         'UPDATE arrivals SET cells = ?, key = ?, gone_at = NULL WHERE flow = ? AND end = ? AND id = ?',
@@ -336,24 +472,8 @@ function saveArrivals(
       );
       fresh += 1;
     }
-    if (a.key === null || !destination.identity) continue;
     // Something new about a record that was already settled: a second copy, or a corrected value.
-    const name = sourceName(destination.identity);
-    const primary = promise.to.find((d) => d.identity)!.identity!;
-    if (name === sourceName(primary))
-      db.run(
-        "UPDATE departures INDEXED BY departures_key SET state = NULL WHERE flow = ? AND key = ? AND state IN ('landed', 'changed', 'doubled')",
-        flow.id,
-        a.key,
-      );
-    else
-      db.run(
-        "UPDATE departures SET state = NULL WHERE flow = ? AND id IN (SELECT id FROM record_keys WHERE flow = ? AND field = ? AND key = ?) AND state IN ('landed', 'changed', 'doubled')",
-        flow.id,
-        flow.id,
-        name,
-        a.key,
-      );
+    if (a.key !== null) reopen(store, flow.id, promise, destination, a.key);
   }
   return fresh;
 }
@@ -393,7 +513,7 @@ function markGone(
       r.id,
     );
     db.run(
-      'UPDATE departures SET state = NULL WHERE flow = ? AND id = (SELECT record FROM arrivals WHERE flow = ? AND end = ? AND id = ?)',
+      'UPDATE departures SET state = NULL, open = 1 WHERE flow = ? AND id = (SELECT record FROM arrivals WHERE flow = ? AND end = ? AND id = ?)',
       flow,
       flow,
       end,
@@ -539,6 +659,7 @@ export interface DepartureRow {
   cells: string;
   parts: number | null;
   again: string | null;
+  due: number | null;
   state: LegState | null;
   legs: string | null;
 }
@@ -556,6 +677,7 @@ export const toDeparture = (r: DepartureRow): Departure => ({
   at: r.at,
   cells: JSON.parse(r.cells) as Cells,
   ...(r.parts ? { parts: r.parts } : {}),
+  ...(r.due ? { due: r.due } : {}),
   ...(r.again ? { again: JSON.parse(r.again) as Cells[] } : {}),
 });
 const toArrival = (r: ArrivalRow): Arrival => ({
@@ -607,7 +729,7 @@ export function judgeOpen(
   let judged = 0;
   for (;;) {
     const rows = db.all<DepartureRow>(
-      "SELECT id, key, at, cells, parts, again, state, legs FROM departures WHERE flow = ? AND at > ? AND (state IS NULL OR state IN ('on-way', 'late', 'missing', 'cant-tell')) ORDER BY at LIMIT ?",
+      'SELECT id, key, at, cells, parts, again, due, state, legs FROM departures WHERE flow = ? AND at > ? AND open = 1 ORDER BY at LIMIT ?',
       flow.id,
       after,
       BATCH,
@@ -619,7 +741,7 @@ export function judgeOpen(
       rows.push(
         ...db
           .all<DepartureRow>(
-            "SELECT id, key, at, cells, parts, again, state, legs FROM departures WHERE flow = ? AND at = ? AND (state IS NULL OR state IN ('on-way', 'late', 'missing', 'cant-tell'))",
+            'SELECT id, key, at, cells, parts, again, due, state, legs FROM departures WHERE flow = ? AND at = ? AND open = 1',
             flow.id,
             last,
           )
@@ -628,8 +750,14 @@ export function judgeOpen(
     after = last;
     const departures = rows.map(toDeparture);
     const arrivals = arrivalsFor(store, flow.id, promise, departures);
-    const pairs = db.all<{ record: string; arrival: string; verdict: string; confidence: number }>(
-      "SELECT record, arrival, verdict, confidence FROM pairs WHERE flow = ? AND verdict != 'ask'",
+    const pairs = db.all<{
+      end: string;
+      record: string;
+      arrival: string;
+      verdict: string;
+      confidence: number;
+    }>(
+      "SELECT end, record, arrival, verdict, confidence FROM pairs WHERE flow = ? AND verdict != 'ask'",
       flow.id,
     );
     const result = follow({
@@ -649,10 +777,11 @@ export function judgeOpen(
         const legs = JSON.stringify(j.legs);
         if (before.state === j.state && before.legs === legs) continue;
         db.run(
-          'UPDATE departures SET state = ?, legs = ?, judged = ? WHERE flow = ? AND id = ?',
+          'UPDATE departures SET state = ?, legs = ?, judged = ?, open = ? WHERE flow = ? AND id = ?',
           j.state,
           legs,
           now,
+          unsettled(j.legs) ? 1 : 0,
           flow.id,
           j.record,
         );
@@ -687,10 +816,9 @@ function count(store: ClientStore, flow: string, before: DepartureRow, j: Judgem
   const day = new Date(before.at).toISOString().slice(0, 10);
   const followed = (s: LegState | null): number => (s === null || s === 'not-promised' ? 0 : 1);
   const landed = (s: LegState | null): number => (s === 'landed' ? 1 : 0);
-  const [f, l] = [
-    followed(j.state) - followed(before.legs ? before.state : null),
-    landed(j.state) - landed(before.legs ? before.state : null),
-  ];
+  // A record that is judged again was counted before. Its legs still say as what.
+  const was = before.state ?? (before.legs ? overall(JSON.parse(before.legs) as Leg[]) : null);
+  const [f, l] = [followed(j.state) - followed(was), landed(j.state) - landed(was)];
   if (f !== 0 || l !== 0)
     store.db.run(
       'INSERT INTO days (flow, day, followed, landed) VALUES (?, ?, ?, ?) ON CONFLICT (flow, day) DO UPDATE SET followed = followed + excluded.followed, landed = landed + excluded.landed',
@@ -699,6 +827,20 @@ function count(store: ClientStore, flow: string, before: DepartureRow, j: Judgem
       f,
       l,
     );
+}
+
+/** A row whose ID belongs to a record that is known is that record's row, and nobody else's. */
+function ownedElsewhere(store: ClientStore, flow: string, d: Destination, key: string): boolean {
+  return (
+    store.db.one('SELECT 1 FROM departures WHERE flow = ? AND key = ?', flow, key) !== undefined ||
+    (d.identity !== null &&
+      store.db.one(
+        'SELECT 1 FROM record_keys WHERE flow = ? AND field = ? AND key = ?',
+        flow,
+        sourceName(d.identity),
+        key,
+      ) !== undefined)
+  );
 }
 
 function arrivalsFor(
@@ -728,8 +870,24 @@ function arrivalsFor(
         );
       }
     }
+    // Rows that were given to one of these before keep being offered, or the pair would be forgotten.
+    const had = new Set(out.filter((a) => a.end === d.end).map((a) => a.id));
+    for (const x of departures)
+      out.push(
+        ...db
+          .all<ArrivalRow>(
+            'SELECT end, id, key, at, cells, gone_at FROM arrivals WHERE flow = ? AND end = ? AND record = ?',
+            flow,
+            d.end,
+            x.id,
+          )
+          .filter((a) => !had.has(a.id) && had.add(a.id)),
+      );
     const until =
-      departures.at(-1)!.at + (d.withinMs ?? promise.withinMs) + promise.graceMs + 2 * MIN;
+      Math.max(...departures.map((x) => x.due ?? x.at)) +
+      (d.withinMs ?? promise.withinMs) +
+      promise.graceMs +
+      2 * MIN;
     const ids = new Set(out.filter((a) => a.end === d.end).map((a) => a.id));
     // Rows without an owner may belong to a record whose ID was lost on the way.
     out.push(
@@ -741,7 +899,9 @@ function arrivalsFor(
           from,
           until,
         )
-        .filter((a) => !ids.has(a.id)),
+        .filter(
+          (a) => !ids.has(a.id) && !(a.key !== null && ownedElsewhere(store, flow, d, a.key)),
+        ),
     );
   }
   return out.map(toArrival);
@@ -760,8 +920,7 @@ function explainLosses(
   const closed: string[] = [];
   const bad = db
     .all<DepartureRow>(
-      "SELECT id, key, at, cells, parts, again, state, legs FROM departures WHERE flow = ? AND state IN ('missing', 'late', 'doubled', 'changed') AND id NOT IN (SELECT record FROM incident_records JOIN incidents ON incidents.id = incident WHERE flow = ? AND closed IS NOT NULL AND verdict IS NOT NULL) ORDER BY at DESC LIMIT 2000",
-      flow.id,
+      "SELECT id, key, at, cells, parts, again, due, state, legs FROM departures WHERE flow = ? AND state IN ('missing', 'late', 'doubled', 'changed') AND NOT EXISTS (SELECT 1 FROM incident_records JOIN incidents ON incidents.id = incident WHERE incidents.flow = departures.flow AND incident_records.record = departures.id AND closed IS NOT NULL AND verdict IS NOT NULL AND signature LIKE departures.state || '|%') ORDER BY at DESC LIMIT 2000",
       flow.id,
     )
     .filter((r) => !oldNews(r, now))
@@ -824,7 +983,7 @@ function explainLosses(
     for (const i of open) {
       if (i.kind !== 'loss' || claimed.has(i.id)) continue;
       const left = db.all<DepartureRow>(
-        "SELECT id, key, at, cells, parts, again, state, legs FROM incident_records JOIN departures ON departures.id = record WHERE incident = ? AND flow = ? AND state IN ('missing', 'late', 'doubled', 'changed', 'cant-tell')",
+        "SELECT id, key, at, cells, parts, again, due, state, legs FROM incident_records JOIN departures ON departures.id = record WHERE incident = ? AND flow = ? AND state IN ('missing', 'late', 'doubled', 'changed', 'cant-tell')",
         i.id,
         flow.id,
       );
@@ -914,7 +1073,7 @@ function lossesOf(
   const from = bad[0]!.at - DAY;
   const until = bad.at(-1)!.at + DAY;
   const landed = db.all<DepartureRow>(
-    "SELECT id, key, at, cells, parts, again, state, legs FROM departures WHERE flow = ? AND state = 'landed' AND at BETWEEN ? AND ? ORDER BY at DESC LIMIT 600",
+    "SELECT id, key, at, cells, parts, again, due, state, legs FROM departures WHERE flow = ? AND state = 'landed' AND at BETWEEN ? AND ? ORDER BY at DESC LIMIT 600",
     flow.id,
     from,
     until,
@@ -1095,6 +1254,8 @@ export function forget(store: ClientStore, now: number, days: number): number {
     const open =
       'id NOT IN (SELECT record FROM incident_records JOIN incidents ON incidents.id = incident WHERE closed IS NULL)';
     const n = db.run(`DELETE FROM departures WHERE at < ? AND ${open}`, before);
+    // A list that is read whole still has the old ones. They must not come back as new.
+    db.run('UPDATE flows SET follow_from = ? WHERE follow_from < ?', before, before);
     db.run('DELETE FROM arrivals WHERE at < ?', before);
     db.run('DELETE FROM runs WHERE started < ?', before);
     db.run(

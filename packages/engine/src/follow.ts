@@ -19,8 +19,12 @@ export interface FollowInput {
   readonly sights: readonly Sight[];
   readonly now: number;
   /** Pairs a person confirmed, and pairs a person refused. */
-  readonly confirmed?: readonly Pairing[];
-  readonly refused?: readonly { readonly record: string; readonly arrival: string }[];
+  readonly confirmed?: readonly (Pairing & { readonly end: string })[];
+  readonly refused?: readonly {
+    readonly end: string;
+    readonly record: string;
+    readonly arrival: string;
+  }[];
   readonly putBack?: ReadonlySet<string>;
   /** Departures were read completely from this moment on. Older arrivals are not strangers. */
   readonly departuresFrom?: number;
@@ -47,7 +51,7 @@ export function follow(input: FollowInput): Following {
   const unsure = new Map<string, Set<string>>();
   const strangers: Arrival[] = [];
   const doubtful: (Pairing & { end: string })[] = [];
-  const refused = new Set((input.refused ?? []).map((r) => `${r.record}|${r.arrival}`));
+  const refused = new Set((input.refused ?? []).map((r) => `${r.end}|${r.record}|${r.arrival}`));
   const byField = new Map<string, Map<string, Departure>>();
   const ownersBy = (pair: FieldPair): Map<string, Departure> => {
     const name = sourceName(pair);
@@ -76,7 +80,9 @@ export function follow(input: FollowInput): Following {
     const taken = new Set<string>();
     const rowById = new Map(rows.map((r) => [r.id, r]));
     const keys = destination.identity ? ownersBy(destination.identity) : undefined;
+    const no = (p: Pairing): boolean => refused.has(`${destination.end}|${p.record}|${p.arrival}`);
     for (const p of input.confirmed ?? []) {
+      if (p.end !== destination.end) continue;
       const row = rowById.get(p.arrival);
       if (!row) continue;
       attach(p.record, row);
@@ -91,19 +97,33 @@ export function follow(input: FollowInput): Following {
     }
     // Rows whose ID was lost on the way can still be recognised by their other fields.
     const waiting = departures.filter((d) => !paired.get(d.id)?.has(destination.end));
-    const loose = matchLoose(waiting, rest, destination, {
+    const window = {
       beforeMs: 120_000,
-      afterMs: (destination.withinMs ?? promise.withinMs) + promise.graceMs,
-    });
+      afterMs:
+        (destination.withinMs ?? promise.withinMs) +
+        promise.graceMs +
+        waiting.reduce((most, d) => Math.max(most, (d.due ?? d.at) - d.at), 0),
+    };
+    const nameless = rest.filter((r) => r.key === null);
+    const loose = matchLoose(waiting, nameless, destination, window);
     const restById = new Map(rest.map((r) => [r.id, r]));
     for (const p of loose.sure) {
-      if (refused.has(`${p.record}|${p.arrival}`) || taken.has(p.arrival)) continue;
+      if (no(p) || taken.has(p.arrival)) continue;
       attach(p.record, restById.get(p.arrival)!);
       confidence.set(p.arrival, p.confidence);
       taken.add(p.arrival);
     }
-    for (const p of loose.doubtful) {
-      if (refused.has(`${p.record}|${p.arrival}`) || taken.has(p.arrival)) continue;
+    // A row that carries another ID says that it belongs to somebody else. However much it looks
+    // like the lost one, only a person may say that it is the same.
+    const still = waiting.filter((d) => !paired.get(d.id)?.has(destination.end));
+    const named = matchLoose(
+      still,
+      rest.filter((r) => r.key !== null),
+      destination,
+      window,
+    );
+    for (const p of [...loose.doubtful, ...named.sure, ...named.doubtful]) {
+      if (no(p) || taken.has(p.arrival)) continue;
       doubtful.push({ ...p, end: destination.end });
       const set = unsure.get(p.record) ?? new Set<string>();
       unsure.set(p.record, set.add(destination.end));

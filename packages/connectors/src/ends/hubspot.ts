@@ -48,9 +48,10 @@ export const hubspot: End = {
     });
     const rows = body.results.map(toRow);
     const next = body.paging?.next?.after;
-    // One search stops at 10,000 results, so the next one starts at the last time seen.
-    if (next && Number(next) >= 9_800)
-      return { rows, cursor: `${timeOf(body.results.at(-1)!.updatedAt)}|` };
+    // An edit between two pages moves everything by one place. So each page starts at the last
+    // time seen, and counting places is only used while many share the same moment.
+    const last = body.results.length > 0 ? timeOf(body.results.at(-1)!.updatedAt) : 0;
+    if (next && last > Number(from)) return { rows, cursor: `${last}|` };
     if (next) return { rows, cursor: `${from}|${next}` };
     return { rows, readThrough: asked - this.settleMs };
   },

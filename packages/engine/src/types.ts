@@ -34,6 +34,8 @@ export interface Departure {
   /** Print of the field that identifies it, or null when that field is empty. */
   readonly key: string | null;
   readonly at: number;
+  /** When it began to fall under the promise, if that was later than it came in. */
+  readonly due?: number;
   readonly cells: Cells;
   /** How many rows it should make when a destination expects one per line item. */
   readonly parts?: number;

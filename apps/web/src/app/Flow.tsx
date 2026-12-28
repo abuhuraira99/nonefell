@@ -511,7 +511,14 @@ function Doubts({ v, base, again }: { v: FlowView; base: string; again: () => vo
   const noun = v.promise.to.find((d) => d.end === first.end)?.noun.one ?? 'row';
   const say = (same: boolean): void =>
     void task
-      .run(() => post(`${base}/pair`, { record: first.record, arrival: first.arrival, same }))
+      .run(() =>
+        post(`${base}/pair`, {
+          end: first.end,
+          record: first.record,
+          arrival: first.arrival,
+          same,
+        }),
+      )
       .then(again);
   return (
     <section class="doubt">

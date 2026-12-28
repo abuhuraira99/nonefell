@@ -384,15 +384,26 @@ function takeIn(
 ): number {
   let n = 0;
   store.db.write(() => {
+    // Each row gets a place in line. Every flow remembers how far it has read.
+    let got = Math.max(
+      now,
+      store.db.one<{ m: number | null }>('SELECT max(got) AS m FROM inbox WHERE end = ?', end)?.m ??
+        0,
+      store.db.one<{ m: number | null }>(
+        'SELECT max(CAST(cursor AS INTEGER)) AS m FROM sights WHERE end = ?',
+        end,
+      )?.m ?? 0,
+    );
     for (const row of rows.slice(0, 50_000)) {
       if (row === null || typeof row !== 'object') continue;
       const f = flatten(row);
       const given = settings['time'] ? Date.parse(String(f[settings['time']] ?? '')) : NaN;
       store.db.run(
-        'INSERT INTO inbox (end, id, at, row) VALUES (?, ?, ?, ?)',
+        'INSERT INTO inbox (end, id, at, got, row) VALUES (?, ?, ?, ?, ?)',
         end,
         randomUUID(),
         Number.isNaN(given) ? now : given,
+        (got += 1),
         JSON.stringify(row),
       );
       n += 1;
@@ -1026,7 +1037,7 @@ async function flowRead(
         seeing: view,
         normal: readiness(normalOf(store, flow.id, now)),
         ask: db.all(
-          'SELECT record, end, arrival, confidence FROM pairs WHERE flow = ? AND verdict = ? LIMIT 50',
+          "SELECT p.record, p.end, p.arrival, p.confidence FROM pairs p JOIN departures d ON d.flow = p.flow AND d.id = p.record WHERE p.flow = ? AND p.verdict = ? AND d.state = 'cant-tell' LIMIT 50",
           flow.id,
           'ask',
         ),
@@ -1397,7 +1408,7 @@ async function flowAction(
             JSON.stringify({ ...promise, acceptedAt: now }),
             flow.id,
           );
-          db.run('UPDATE departures SET state = NULL WHERE flow = ?', flow.id);
+          db.run('UPDATE departures SET state = NULL, open = 1 WHERE flow = ?', flow.id);
         });
         store.note(p.name, 'changed the promise', flow.id);
       }
@@ -1432,22 +1443,24 @@ async function flowAction(
     case 'POST pair': {
       const same = body['same'] === true;
       const n = db.run(
-        'UPDATE pairs SET verdict = ? WHERE flow = ? AND record = ? AND arrival = ?',
+        'UPDATE pairs SET verdict = ? WHERE flow = ? AND end = ? AND record = ? AND arrival = ?',
         same ? 'same' : 'different',
         flow.id,
+        text(body['end'], 'place'),
         text(body['record'], 'record'),
         text(body['arrival'], 'arrival'),
       );
       if (n === 0) throw new Stop(404, 'There is no such pair');
       if (same)
         db.run(
-          "UPDATE pairs SET verdict = 'different' WHERE flow = ? AND arrival = ? AND record != ?",
+          "UPDATE pairs SET verdict = 'different' WHERE flow = ? AND end = ? AND arrival = ? AND record != ?",
           flow.id,
+          String(body['end']),
           String(body['arrival']),
           String(body['record']),
         );
       db.run(
-        'UPDATE departures SET state = NULL WHERE flow = ? AND id = ?',
+        'UPDATE departures SET state = NULL, open = 1 WHERE flow = ? AND id = ?',
         flow.id,
         String(body['record']),
       );
@@ -1465,6 +1478,12 @@ async function flowAction(
       // A person looked at the far end and says whether it is there.
       maySend();
       const there = body['there'] === true;
+      db.run(
+        "UPDATE made SET state = ? WHERE key IN (SELECT key FROM sends WHERE state = 'unsure' AND record = ? AND end = ?)",
+        there ? 'was-there' : 'failed',
+        text(body['record'], 'record'),
+        text(body['end'], 'place'),
+      );
       const n = db.run(
         "UPDATE sends SET state = ?, note = ? WHERE state = 'unsure' AND record = ? AND end = ? AND replay IN (SELECT id FROM replays WHERE flow = ?)",
         there ? 'was-there' : 'failed',
@@ -1501,6 +1520,7 @@ async function flowAction(
           list(body['records'], 'records', 2_000),
           p.name,
           s.watcher,
+          (body['seen'] ?? undefined) as Record<string, string> | undefined,
         ),
       );
       const job = carryOn(store, replay, s.watcher)

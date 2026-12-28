@@ -226,6 +226,8 @@ export interface RecordView extends RecordLine {
 export interface Rehearsed {
   readonly rehearsals: readonly {
     readonly record: string;
+    /** Goes back with the approval, so that only these messages can be sent. */
+    readonly seen: string;
     readonly steps: readonly {
       readonly end: string;
       readonly do: 'send' | 'leave' | 'refuse';
@@ -241,6 +243,7 @@ export interface Rehearsed {
     readonly rebuilt: number;
     readonly tried: number;
     readonly trouble?: string;
+    readonly unseen?: readonly string[];
   }[];
 }
 export interface ReplayView {
