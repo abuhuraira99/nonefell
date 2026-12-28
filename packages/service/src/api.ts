@@ -24,7 +24,7 @@ import {
   type Setting,
   type Settings,
 } from '@nonefell/connectors';
-import { handover, readFlow, xray, graphOf } from '@nonefell/flowmap';
+import { graphOf, handover, readFlow, upstream, xray, type FlowMap } from '@nonefell/flowmap';
 import { CHANNELS } from './alerts.ts';
 import { Stop, type Call, Limit } from './http.ts';
 import { approve, carryOn, Refused, rehearse } from './put-back.ts';
@@ -643,6 +643,32 @@ function missing(fields: readonly Setting[], values: Settings): void {
   if (gap) throw new Stop(400, `“${gap.label}” is missing`);
 }
 
+/** The field the trouble of one record turns on, for the drawing. */
+function causeFor(
+  db: ClientStore['db'],
+  flow: string,
+  record: string,
+): { step: string | null; field: string | null; now: string | null; words: string } | null {
+  const r = db.one<{ loss: string; because: string }>(
+    "SELECT i.loss, i.because FROM incidents i JOIN incident_records r ON r.incident = i.id WHERE i.flow = ? AND r.record = ? AND i.kind = 'loss' ORDER BY i.opened DESC LIMIT 1",
+    flow,
+    record,
+  );
+  if (!r) return null;
+  const [c] = (JSON.parse(r.loss) as Loss).causes;
+  return {
+    step: c?.step ?? null,
+    field: c?.field ?? null,
+    now: c?.now ?? null,
+    words: r.because,
+  };
+}
+
+/** The step an incident points at, when it points at one. */
+function stepOf(loss: string): string | null {
+  return (JSON.parse(loss) as Partial<Loss>).step ?? null;
+}
+
 function deskOf(
   store: ClientStore,
   client: { id: string; name: string; zone: string; may_send: number },
@@ -650,8 +676,8 @@ function deskOf(
 ): unknown {
   const { db } = store;
   const flows = db
-    .all<{ id: string; name: string; promise: string; paused: number }>(
-      'SELECT id, name, promise, paused FROM flows ORDER BY name',
+    .all<{ id: string; name: string; promise: string; targets: string; paused: number }>(
+      'SELECT id, name, promise, targets, paused FROM flows ORDER BY name',
     )
     .map((f) => {
       const week = db.one<{ followed: number; landed: number; last: number | null }>(
@@ -659,8 +685,15 @@ function deskOf(
         f.id,
         now - WEEK,
       )!;
-      const open = db.all<{ id: string; kind: string; headline: string; first_at: number }>(
-        'SELECT id, kind, headline, first_at FROM incidents WHERE flow = ? AND closed IS NULL ORDER BY first_at',
+      const open = db.all<{
+        id: string;
+        kind: string;
+        headline: string;
+        because: string;
+        loss: string;
+        first_at: number;
+      }>(
+        'SELECT id, kind, headline, because, loss, first_at FROM incidents WHERE flow = ? AND closed IS NULL ORDER BY first_at',
         f.id,
       );
       const looked =
@@ -668,13 +701,29 @@ function deskOf(
           'SELECT min(read_through) AS at FROM sights WHERE flow = ?',
           f.id,
         )?.at ?? null;
+      const map = versionsOf(store, f.id).at(-1)?.map;
+      const way = wayOf(map, JSON.parse(f.targets) as Record<string, string>).slice(0, 7);
+      const days = Array.from({ length: 7 }, () => [0, 0]);
+      for (const r of db.all<{ slot: number; came: number; fell: number }>(
+        "SELECT CAST((at - ?) / 86400000 AS INTEGER) AS slot, count(*) AS came, sum(state IN ('missing', 'late', 'changed', 'doubled')) AS fell FROM departures WHERE flow = ? AND at > ? AND at <= ? AND COALESCE(state, '') != 'not-promised' GROUP BY slot",
+        now - WEEK,
+        f.id,
+        now - WEEK,
+        now,
+      ))
+        days[Math.min(6, r.slot)] = [r.came, r.fell ?? 0];
       return {
         id: f.id,
         name: f.name,
         noun: (JSON.parse(f.promise) as Promise_).noun,
         paused: f.paused === 1,
         ...week,
-        open,
+        days,
+        way: way.map((id) => {
+          const x = map!.steps.find((one) => one.id === id)!;
+          return { id, name: x.name, app: x.app };
+        }),
+        open: open.map(({ loss, ...o }) => ({ ...o, step: stepOf(loss) })),
         looked,
       };
     });
@@ -902,6 +951,7 @@ async function flowRead(
       off: x.disabled,
     })) ?? [];
 
+  const way = wayOf(map, targets);
   if (!what) {
     const until = Number(query.get('until') ?? now);
     const from = Number(query.get('from') ?? until - WEEK);
@@ -979,13 +1029,8 @@ async function flowRead(
           flow.id,
           'ask',
         ),
-        stream: stream(
-          store,
-          flow.id,
-          from,
-          until,
-          steps.map((x) => x.id),
-        ),
+        stream: stream(store, flow.id, from, until, way.length > 0 ? way : steps.map((x) => x.id)),
+        way,
       },
     };
   }
@@ -1062,6 +1107,7 @@ async function flowRead(
             }
           : null,
         runs: trail.runs,
+        cause: causeFor(db, flow.id, row.id),
         visits: trail.visits.map((v) => ({
           step: v.step,
           at: v.at,
@@ -1162,6 +1208,10 @@ async function flowRead(
       },
     };
   }
+  if (what === 'map') {
+    if (!map) throw new Stop(404, 'The workflow of this flow isn’t known');
+    return { body: { map } };
+  }
   if (what === 'handover') {
     if (!map) throw new Stop(404, 'The workflow of this flow isn’t known');
     const findings = xray(map);
@@ -1189,6 +1239,26 @@ function labelOf(r: DepartureRow, promise: Promise_): string | null {
   const cells = JSON.parse(r.cells) as Record<string, { v?: string }>;
   const id = promise.to.find((d) => d.identity)?.identity?.from;
   return (id && cells[id]?.v) || null;
+}
+
+interface StreamRow {
+  readonly id: string;
+  readonly at: number;
+  readonly state: string | null;
+  readonly legs: string | null;
+}
+
+/** The steps between the start and the promised ends, in order. Side branches are left out. */
+function wayOf(map: FlowMap | undefined, targets: Readonly<Record<string, string>>): string[] {
+  if (!map) return [];
+  const g = graphOf(map);
+  const on = new Set(
+    Object.values(targets).flatMap((t) => [t, ...upstream(g, t).map((x) => x.id)]),
+  );
+  return map.steps
+    .filter((x) => on.has(x.id) && !x.disabled)
+    .sort((a, b) => (g.depth.get(a.id) ?? 0) - (g.depth.get(b.id) ?? 0))
+    .map((x) => x.id);
 }
 
 /**
@@ -1219,18 +1289,19 @@ function stream(
     from,
     until,
   )!.n;
-  const row = (r: { id: string; at: number; state: string | null }): unknown[] => [
+  const row = (r: StreamRow): unknown[] => [
     r.id,
     r.at,
     r.state ?? 'on-way',
     where.get(r.id) ?? -1,
+    Math.max(0, ...[...(r.legs ?? '').matchAll(/"tookMs":(\d+)/g)].map((m) => Number(m[1]))),
   ];
   if (total <= 3_000) {
     return {
       total,
       each: db
-        .all<{ id: string; at: number; state: string | null }>(
-          "SELECT id, at, state FROM departures WHERE flow = ? AND at BETWEEN ? AND ? AND COALESCE(state, '') != 'not-promised' ORDER BY at",
+        .all<StreamRow>(
+          "SELECT id, at, state, legs FROM departures WHERE flow = ? AND at BETWEEN ? AND ? AND COALESCE(state, '') != 'not-promised' ORDER BY at",
           flow,
           from,
           until,
@@ -1250,8 +1321,8 @@ function stream(
     until,
   ))
     slices[Math.min(399, s.slot)]! += s.n;
-  const odd = db.all<{ id: string; at: number; state: string | null }>(
-    "SELECT id, at, state FROM departures WHERE flow = ? AND at BETWEEN ? AND ? AND (state IS NULL OR state NOT IN ('landed', 'not-promised')) ORDER BY at LIMIT 3000",
+  const odd = db.all<StreamRow>(
+    "SELECT id, at, state, legs FROM departures WHERE flow = ? AND at BETWEEN ? AND ? AND (state IS NULL OR state NOT IN ('landed', 'not-promised')) ORDER BY at LIMIT 3000",
     flow,
     from,
     until,

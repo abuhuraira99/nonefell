@@ -24,6 +24,7 @@ export function polite(
   now: () => number = Date.now,
   wait: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
   rules: Readonly<Record<string, Manners>> = KNOWN,
+  usual: Manners = USUAL,
 ): typeof fetch {
   const hosts = new Map<
     string,
@@ -33,7 +34,7 @@ export function polite(
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const host = hostOf(url);
     const manners =
-      rules[host] ?? (/^(?:127\.|localhost)/.test(host) ? { gapMs: 0, perDay: Infinity } : USUAL);
+      rules[host] ?? (/^(?:127\.|localhost)/.test(host) ? { gapMs: 0, perDay: Infinity } : usual);
     const h = hosts.get(host) ?? {
       next: 0,
       pausedTill: 0,

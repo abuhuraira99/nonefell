@@ -301,6 +301,34 @@ const DRAWN: Record<string, ComponentChildren> = {
       <rect x="13" y="26" width="10" height="9" rx="4" fill={N} />
     </>
   ),
+  // Records of a real flow have no shop behind them. These stand for what they are.
+  parcel: (
+    <>
+      <rect x="6" y="12" width="36" height="30" rx="8" fill={C} />
+      <rect x="6" y="12" width="36" height="11" rx="5.500" fill={W} opacity=".5" />
+      <rect x="19" y="12" width="10" height="16" rx="4" fill={A} />
+      {line('M12 35h9', N, 3)}
+    </>
+  ),
+  person: (
+    <>
+      <rect x="4" y="9" width="40" height="31" rx="9" fill={W} />
+      <circle cx="16" cy="20" r="5.500" fill={A} />
+      <path d="M7 36c0-6 4-9 9-9s9 3 9 9c-2 1.500-16 1.500-18 0Z" fill={N} />
+      {line('M29 20h9M29 28h6', B, 3.4)}
+      <circle cx="37.500" cy="34" r="2.600" fill={C} />
+    </>
+  ),
+  bill: (
+    <>
+      <path
+        d="M11 9a5 5 0 0 1 5-5h16a5 5 0 0 1 5 5v34l-4.300-3.400L28.300 43 24 39.600 19.700 43l-4.400-3.400L11 43Z"
+        fill={W}
+      />
+      {line('M18 14h12M18 22h12', B, 3.4)}
+      {line('M18 30h6', C, 3.4)}
+    </>
+  ),
   'Desk tray': (
     <>
       <path d="M6 24h36l-3 13a5 5 0 0 1-5 4H14a5 5 0 0 1-5-4Z" fill={N} />
@@ -311,6 +339,16 @@ const DRAWN: Record<string, ComponentChildren> = {
     </>
   ),
 };
+
+/** What a record is, from the word its owner uses for it. */
+export const thingOf = (noun: string): string =>
+  /lead|contact|person|customer|member|applicant|sign|user|candidate/i.test(noun)
+    ? 'person'
+    : /booking|appointment|event|meeting|visit/i.test(noun)
+      ? 'Wall calendar'
+      : /invoice|payment|bill|receipt|refund|charge/i.test(noun)
+        ? 'bill'
+        : 'parcel';
 
 export const Good = ({ name, size = 48 }: { name: string; size?: number }) => (
   <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">

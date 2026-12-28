@@ -55,7 +55,16 @@ export function Show() {
   const all = useMemo(() => threads.flatMap((t, i) => (t.lost ? [i] : [])), [threads]);
   const empty = phase === 'landed';
   const place = useMemo(
-    () => (week && box.width > 0 ? layPlace(box, week, threads, how, empty) : null),
+    () =>
+      week && box.width > 0
+        ? layPlace(
+            box,
+            { steps: week.steps.length, from: week.from, until: week.now },
+            threads,
+            how,
+            empty,
+          )
+        : null,
     [week, threads, box, how, empty],
   );
   const total = threads.length || 200;

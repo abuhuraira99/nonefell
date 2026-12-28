@@ -1,5 +1,5 @@
 import type { Place, Thread } from '../carry/paths.ts';
-import { count, day, tail, took } from '../lib/words.ts';
+import { clock, count, day, tail, took } from '../lib/words.ts';
 import type { Made } from './ask.ts';
 import { startOfDay } from './lay.ts';
 
@@ -35,6 +35,35 @@ export function When({ week, place }: { week: Made; place: Place }) {
           </div>
         </li>
       )}
+    </ol>
+  );
+}
+
+/** Only the days, for a flow whose changes are told elsewhere. */
+export function Days({ from, until, place }: { from: number; until: number; place: Place }) {
+  const x = (t: number): number =>
+    place.left + 14 + ((t - from) / (until - from)) * (place.right - place.left - 28);
+  const span = until - from;
+  const step = span > 14 * 86_400_000 ? 4 : 1;
+  const marks: { t: number; words: string }[] = [];
+  if (span <= 1.5 * 86_400_000) {
+    for (let t = Math.ceil(from / 14_400_000) * 14_400_000; t < until; t += 14_400_000)
+      marks.push({ t, words: clock(t) });
+  } else {
+    for (let t = startOfDay(from) + 86_400_000, i = 0; t < until; t += 86_400_000, i += 1)
+      if (i % step === 0)
+        marks.push({
+          t: t + 43_200_000,
+          words: step > 1 ? `${day(t)} ${new Date(t).getDate()}` : day(t),
+        });
+  }
+  return (
+    <ol class="axis">
+      {marks.map((m) => (
+        <li key={m.t} style={at(Math.min(x(m.t), place.right - 20))}>
+          {m.words}
+        </li>
+      ))}
     </ol>
   );
 }

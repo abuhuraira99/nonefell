@@ -44,9 +44,15 @@ export interface Box {
 }
 
 /** Measures the room there is, stands the machines on the line and hands out the hooks below it. */
+export interface Ground {
+  readonly steps: number;
+  readonly from: number;
+  readonly until: number;
+}
+
 export function layPlace(
   box: Box,
-  week: Made,
+  field: Ground,
   threads: readonly Thread[],
   how: Arrangement,
   empty: boolean,
@@ -65,8 +71,8 @@ export function layPlace(
           ? 0.42
           : 0.5;
   const ground = Math.round(height * share);
-  const steps = week.steps.length;
-  const typical = week.steps.map((_, k) => {
+  const { steps } = field;
+  const typical = Array.from({ length: steps }, (_, k) => {
     const list = threads
       .filter((t) => t.took[k]! > 0)
       .map((t) => t.took[k]!)
@@ -101,8 +107,8 @@ export function layPlace(
     crowns,
     lifts: at.map(() => lift),
     hooks: hooksFor(width, height, ground, narrow),
-    from: week.from,
-    until: week.now,
+    from: field.from,
+    until: field.until,
   };
 }
 

@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import { join } from 'node:path';
 import pg from 'pg';
-import { allEnds, polite, type Database } from '@nonefell/connectors';
+import { allEnds, polite, type Database, type Manners } from '@nonefell/connectors';
 import { api, type Service } from './api.ts';
 import { answer, readCall, serveFile, Stop } from './http.ts';
 import { carryOn, interrupted } from './put-back.ts';
@@ -25,6 +25,8 @@ export interface Options {
   readonly setupCode?: string;
   /** Tests have their own clock and don't really wait. */
   readonly wait?: (ms: number) => Promise<void>;
+  /** How fast one host may be asked. The demo has no one to be polite to. */
+  readonly manners?: Manners;
 }
 
 export interface Running extends Service {
@@ -51,7 +53,7 @@ export async function serve(o: Options): Promise<Running> {
   const now = o.now ?? Date.now;
   const watcher: Watcher = {
     ends: allEnds(openPostgres),
-    ask: { fetch: polite(o.fetch ?? fetch, now, o.wait), now },
+    ask: { fetch: polite(o.fetch ?? fetch, now, o.wait, undefined, o.manners), now },
     ...(o.wait ? { wait: o.wait } : {}),
   };
   const base = o.base ?? `http://localhost:${o.port}`;

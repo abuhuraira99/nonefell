@@ -45,10 +45,13 @@ export function headline(loss: Loss, { promise }: Names): string {
   }
 }
 
+const ended = (said: string): string =>
+  /[.!?…]$/.test(said.trim()) ? said.trim() : `${said.trim()}.`;
+
 /** The cause in one or two plain sentences. */
 export function because(cause: Cause, names: Names): string {
   const at = cause.step ? `“${names.step(cause.step)}”` : 'one step';
-  const said = cause.said ? ` It said: ${cause.said}` : '';
+  const said = cause.said ? ` It said: ${ended(cause.said)}` : '';
   const { one, many } = names.promise.noun;
   switch (cause.code) {
     case 'filter-stops-them':
