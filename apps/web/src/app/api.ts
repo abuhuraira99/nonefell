@@ -176,6 +176,7 @@ export interface IncidentView extends Omit<Incident, 'records'> {
     readonly ended: number | null;
   }[];
   readonly steps: readonly StepLine[];
+  readonly way: readonly StepLine[];
   readonly promise: Promise_;
 }
 export interface RecordView extends RecordLine {

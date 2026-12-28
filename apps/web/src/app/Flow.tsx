@@ -343,8 +343,12 @@ function Drawn({
               <li key={i.id}>
                 {i.kind === 'loss' ? (
                   <a href={`#/${base.replace('/flows/', '/f/')}/i/${i.id}`}>
-                    <b>{i.headline}</b>
-                    <span>{i.because}</span>
+                    <b>
+                      {open.length > 1 ? i.headline : i.because.split('. ')[0]!.replace(/\.$/, '')}
+                    </b>
+                    <span>
+                      {open.length > 1 ? i.because : i.because.split('. ').slice(1).join('. ')}
+                    </span>
                   </a>
                 ) : (
                   <div>

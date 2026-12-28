@@ -82,7 +82,7 @@ export function Record_({ client, flow, id }: { client: string; flow: string; id
       const named = short(real ? rows.map(([n]) => n) : x.fields.map((f) => f.name));
       const telling = (n: string): boolean =>
         v.state !== 'landed' &&
-        [v.cause?.field, v.cause?.now].some((f) => f && (f === n || tail(f) === tail(n)));
+        [v.cause?.field, v.cause?.now].some((f) => f && (f === n || f === named(n)));
       // A step that only passes a value on has nothing to say about it.
       const own = k === 0 ? x.fields : x.fields.filter((f) => !same(f.name, f.same));
       const passed = x.fields.length - own.length;
@@ -278,7 +278,11 @@ export function Record_({ client, flow, id }: { client: string; flow: string; id
         />
         {v.incident && v.state !== 'landed' && (
           <div class="deed">
-            <p>Values are hidden by default. Only their prints are kept.</p>
+            <p>
+              {shown
+                ? 'These were read from the platform just now. The look is in the journal.'
+                : 'Values are hidden by default. Only their prints are kept.'}
+            </p>
             <a class="press" href={`#${here}/i/${v.incident}`}>
               See why, and put it back
             </a>

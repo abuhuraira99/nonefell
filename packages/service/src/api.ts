@@ -1186,6 +1186,7 @@ async function flowRead(
           i.id,
         ),
         steps,
+        way: way.slice(0, 7).map((id) => steps.find((x) => x.id === id)!),
         promise,
         zone: client.zone,
       },

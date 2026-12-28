@@ -5,12 +5,21 @@ const WIDE = 460;
 const GROUND = 86;
 
 /** The flow in small: its own machines, one line over them, and what fell where it fell. */
-export function Walk({ f, fallen }: { f: FlowLine; fallen: number }) {
-  const way = f.way.length > 0 ? f.way : [{ id: 'in', name: 'Comes in', app: 'Webhook' }];
+export function Walk({
+  way: given,
+  step,
+  fallen,
+  noun,
+}: {
+  way: FlowLine['way'];
+  step: string | null;
+  fallen: number;
+  noun: string;
+}) {
+  const way = given.length > 0 ? given : [{ id: 'in', name: 'Comes in', app: 'Webhook' }];
   const n = way.length;
   const x = (k: number): number => (WIDE / (n + 0.4)) * (k + 0.7);
   const top = GROUND - 40;
-  const step = f.open.find((o) => o.kind === 'loss')?.step ?? null;
   const at = step ? way.findIndex((w) => w.id === step) : -1;
   const from = fallen > 0 ? (at < 0 ? 0 : at) : -1;
   const hop = (a: number, b: number, high: number): string =>
@@ -45,7 +54,7 @@ export function Walk({ f, fallen }: { f: FlowLine; fallen: number }) {
       ))}
       {things.map((t, i) => (
         <i key={i} style={{ left: `${(t.x / WIDE) * 100}%`, top: `${t.y}px` }}>
-          <Good name={thingOf(f.noun.one)} size={28} />
+          <Good name={thingOf(noun)} size={28} />
         </i>
       ))}
     </div>

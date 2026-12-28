@@ -28,7 +28,7 @@ export function Dots({ s, many }: { s: Shared & { readonly words: string }; many
         <b>
           {count(s.landed)} of {count(s.landedOf)}
         </b>{' '}
-        {many} that landed
+        {many} that landed around then
         {row(Math.round(s.landed * share), Math.round(s.landedOf * share), false)}
       </div>
     </figure>

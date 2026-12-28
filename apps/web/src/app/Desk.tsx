@@ -40,7 +40,9 @@ export function Desk({ me }: { me: Me }) {
             <li key={f.id}>
               <a href={`#/c/${d.client.id}/f/${f.id}`}>
                 <Walk
-                  f={f}
+                  way={f.way}
+                  step={f.open.find((o) => o.kind === 'loss')?.step ?? null}
+                  noun={f.noun.one}
                   fallen={
                     f.open.some((o) => o.kind === 'loss') ? Math.max(1, f.followed - f.landed) : 0
                   }

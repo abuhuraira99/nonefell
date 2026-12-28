@@ -200,6 +200,32 @@ pre code {
   max-width: 460px;
   height: 150px;
 }
+.walk::before {
+  content: '';
+  position: absolute;
+  inset: -2px 0 auto;
+  height: 88px;
+  border-radius: 26px 26px 10px 10px;
+  background: var(--tint);
+}
+.place {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+}
+.place::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 86px;
+  background: var(--tint);
+}
+.place .walk {
+  margin: 0 auto;
+}
+.place .walk::before {
+  display: none;
+}
 .walk > svg {
   position: absolute;
   inset: 0;
@@ -399,6 +425,9 @@ pre code {
 }
 .goods.plain span {
   top: 68px;
+}
+.show.live .story {
+  top: calc(150px + var(--ground) + 82px);
 }
 .story .open {
   display: grid;
@@ -626,7 +655,7 @@ pre code {
 }
 .fell a {
   display: grid;
-  grid-template-columns: 18px auto minmax(0, 1fr);
+  grid-template-columns: 26px auto minmax(0, 1fr);
   align-items: center;
   gap: 10px;
   min-height: 46px;
@@ -639,15 +668,8 @@ pre code {
 .fell li[data-state='landed'] a {
   background: var(--well);
 }
-.fell i,
-.lifts i {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--ink);
-}
-.fell li[data-state='landed'] i {
-  background: var(--line);
+.fell li[data-state='landed'] svg {
+  opacity: 0.6;
 }
 .fell span {
   color: var(--ink-2);
@@ -706,39 +728,66 @@ pre code {
   color: var(--ink-2);
   font-size: 15px;
 }
-.lifts {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
-  gap: 26px 10px;
-  margin: 30px 0 34px;
+.homeward {
+  position: relative;
+  height: 340px;
+  margin: 18px calc(-1 * clamp(16px, 2.6vw, 40px)) 8px;
+  overflow: hidden;
 }
-.lifts li {
+.homeward::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--ground);
+  background: var(--tint);
+}
+.homeward svg {
+  position: relative;
+}
+.homeward > svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-linecap: round;
+}
+.homeward .way {
+  stroke: var(--line);
+  stroke-width: 5;
+}
+.homeward .string {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.homeward span {
+  position: absolute;
+  top: calc(var(--ground) - 62px);
   display: grid;
   justify-items: center;
-  align-content: end;
-  min-height: 132px;
+  gap: 8px;
+  width: 120px;
+  margin-left: -60px;
   text-align: center;
-  font-size: 15px;
 }
-.lifts i {
-  width: 26px;
-  height: 26px;
-  margin-bottom: 12px;
-  transform: translateY(calc(var(--up) * -58px));
-  transition:
-    transform 0.7s var(--out),
-    background-color 0.4s;
+.homeward .machine {
+  width: 68px;
+  height: 63px;
 }
-.lifts li[data-home='true'] i {
-  background: var(--line);
+.homeward i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--fallen-tint);
+  offset-rotate: 0deg;
+  transition: offset-distance 1.3s var(--move);
 }
-.lifts li[data-bad='true'] i {
+.homeward i[data-home='true'] {
+  background: none;
+}
+.homeward i[data-trouble='true'] {
   background: var(--draw-c);
-}
-.lifts span {
-  color: var(--ink-2);
-  font-size: 14px;
-  line-height: 1.3;
 }
 
 /* Connecting */
@@ -1130,6 +1179,17 @@ select {
 }
 
 @media (max-width: 860px) {
+  .homeward .machine {
+    width: 40px;
+    height: 37px;
+  }
+  .homeward span {
+    top: calc(var(--ground) - 37px);
+    width: 64px;
+    margin-left: -32px;
+    font-size: 12px;
+    line-height: 1.2;
+  }
   .trouble a {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
@@ -1224,4 +1284,10 @@ select {
     animation: none;
     stroke-dasharray: none;
   }
+}
+.homeward {
+  transition: height 0.8s var(--out) 0.6s;
+}
+.homeward[data-empty='true'] {
+  height: 252px;
 }

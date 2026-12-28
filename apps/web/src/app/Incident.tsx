@@ -3,7 +3,10 @@ import { because } from '@nonefell/engine';
 import { clock, count, day, dayClock } from '../lib/words.ts';
 import { Arrow } from '../show/Order.tsx';
 import { get, post, type IncidentView, type Rehearsed, type ReplayView } from './api.ts';
+import { Good, thingOf } from '../show/Goods.tsx';
 import { Dots } from './Dots.tsx';
+import { Homeward } from './Homeward.tsx';
+import { Walk } from './Walk.tsx';
 import { go, since, useLoad, useTask, Waiting, Wrong } from './kit.tsx';
 
 const SURE = { sure: '', likely: 'Probably. ', possible: 'Perhaps. ' } as const;
@@ -40,6 +43,9 @@ export function Incident({
   const [trait, ...traits] = v.inCommon;
   // The drawing says it already.
   const proof = first?.evidence.filter((e) => !trait || !/^\d+ of \d+/.test(e)) ?? [];
+  const states = new Set(v.records.map((r) => (r.state === 'missing' ? missingOf(r.legs, v) : '')));
+  // When all of them lack the same things it is said once.
+  const alike = states.size === 1 ? [...states][0]! : '';
   const lost = v.records.filter((r) => r.state === 'missing');
   const step = v.step ? names.step(v.step) : null;
   const change = v.culprit?.changes[0];
@@ -110,6 +116,9 @@ export function Incident({
               )}
               {trait && <Dots s={trait} many={v.promise.noun.many} />}
             </div>
+            <div class="place">
+              <Walk way={v.way} step={v.step} fallen={lost.length} noun={v.promise.noun.one} />
+            </div>
             {traits.length > 0 && (
               <div class="well">
                 <h3>They also share this</h3>
@@ -149,18 +158,23 @@ export function Incident({
           <h3 class="list-head">
             {count(v.records.length)}{' '}
             {v.records.length === 1 ? v.promise.noun.one : v.promise.noun.many}
+            {alike && `, ${alike}`}
           </h3>
           <ul class="fell">
             {v.records.slice(0, 120).map((r) => (
               <li key={r.id} data-state={r.state}>
                 <a href={`#${here}/r/${encodeURIComponent(r.id)}`}>
-                  <i />
+                  <Good name={thingOf(v.promise.noun.one)} size={26} />
                   <b>{r.label ?? dayClock(r.at)}</b>
                   <span>
                     {r.state === 'landed'
                       ? 'landed'
                       : r.state === 'missing'
-                        ? missingOf(r.legs, v)
+                        ? alike
+                          ? r.label
+                            ? dayClock(r.at)
+                            : ''
+                          : missingOf(r.legs, v)
                         : r.state}
                   </span>
                 </a>
@@ -209,10 +223,12 @@ export function Incident({
 }
 
 const missingOf = (legs: IncidentView['records'][number]['legs'], v: IncidentView): string =>
-  `no ${legs
+  `without ${legs
     .filter((l) => l.state === 'missing')
     .map((l) => v.promise.to.find((d) => d.end === l.end)?.noun.one)
-    .join(', no ')}`;
+
+    .join(', ')
+    .replace(/, ([^,]*)$/, ' and $1')}`;
 
 /** Shows every message, field by field, before one leaves. */
 function Rehearsal({
@@ -352,6 +368,9 @@ function Rehearsal({
   );
 }
 
+const HOME = new Set(['confirmed', 'was-there']);
+const BAD = new Set(['failed', 'refused', 'unsure']);
+
 /** Watches the replay while it happens. */
 function Going({
   base,
@@ -392,11 +411,10 @@ function Going({
     return [...m];
   }, [r]);
   if (!r) return <Waiting words="Writing down what is about to happen" />;
-  const done = rows.filter(([, s]) =>
-    s.every((x) => x.state === 'confirmed' || x.state === 'was-there'),
-  ).length;
+  const done = rows.filter(([, s]) => s.every((x) => HOME.has(x.state))).length;
   const over = r.state === 'done' || r.state === 'stopped' || r.state === 'nothing';
   const unsure = r.sends.filter((s) => s.state === 'unsure').length;
+  const labelOf = (id: string): string => v.records.find((x) => x.id === id)?.label ?? id;
   const noun = (n: number): string => (n === 1 ? v.promise.noun.one : v.promise.noun.many);
   return (
     <div class="slab going" data-over={over}>
@@ -424,28 +442,38 @@ function Going({
         </p>
         <Wrong words={error} />
       </div>
-      <ul class="lifts">
+      <Homeward
+        way={v.way}
+        step={v.step}
+        noun={v.promise.noun.one}
+        list={rows.map(([record, sends]) => ({
+          id: record,
+          label: labelOf(record),
+          far: sends.filter((x) => HOME.has(x.state)).length / sends.length,
+          trouble: sends.some((x) => BAD.has(x.state)),
+        }))}
+      />
+      <ul class="fell">
         {rows.map(([record, sends]) => {
-          const n = sends.filter((s) => s.state === 'confirmed' || s.state === 'was-there').length;
-          const bad = sends.find((s) => ['failed', 'refused', 'unsure'].includes(s.state));
+          const n = sends.filter((x) => HOME.has(x.state)).length;
+          const bad = sends.find((x) => BAD.has(x.state));
           return (
-            <li
-              key={record}
-              data-home={n === sends.length}
-              data-bad={bad !== undefined}
-              style={{ '--up': n / sends.length }}
-            >
-              <i />
-              <b>{v.records.find((x) => x.id === record)?.label ?? record}</b>
-              <span>
-                {n === sends.length
-                  ? 'landed'
-                  : bad
-                    ? (bad.note ?? bad.state)
-                    : n > 0
-                      ? `${n} of ${sends.length} made`
-                      : 'waiting'}
-              </span>
+            <li key={record} data-state={n === sends.length ? 'landed' : 'missing'}>
+              <a
+                href={`#${base.replace(/^c/, '/c').replace('/flows/', '/f/')}/r/${encodeURIComponent(record)}`}
+              >
+                <Good name={thingOf(v.promise.noun.one)} size={26} />
+                <b>{labelOf(record)}</b>
+                <span>
+                  {n === sends.length
+                    ? 'landed'
+                    : bad
+                      ? (bad.note ?? bad.state)
+                      : n > 0
+                        ? `${n} of ${sends.length} made`
+                        : 'waiting'}
+                </span>
+              </a>
             </li>
           );
         })}

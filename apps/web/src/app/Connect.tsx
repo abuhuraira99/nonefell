@@ -130,7 +130,11 @@ export function Connect({ me, client }: { me: Me; client: string }) {
               </Field>
             </div>
             <Foot
-              words={source ? `${named(source)} is where ${noun.many} start.` : ''}
+              words={
+                source
+                  ? `${named(source)} is where ${noun.many} start.`
+                  : 'Choose one, or connect a new one.'
+              }
               ready={source !== '' && noun.one.trim() !== '' && noun.many.trim() !== ''}
               onNext={() => setStage(1)}
             />
@@ -205,7 +209,11 @@ export function Connect({ me, client }: { me: Me; client: string }) {
             ))}
             <Wrong words={task.error} />
             <Foot
-              words={task.busy ? 'Reading the last three weeks at both ends' : ''}
+              words={
+                task.busy
+                  ? 'Reading the last three weeks at both ends'
+                  : 'Choose every place where something should arrive.'
+              }
               ready={far.length > 0 && !task.busy}
               onNext={write}
               next={task.busy ? 'Writing the promise' : 'Write the promise'}

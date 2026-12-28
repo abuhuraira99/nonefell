@@ -112,7 +112,7 @@
   padding-left: 46px;
 }
 .path[data-fell='true'] .col:has(.why) :is(.when, .does) {
-  max-width: calc(100% - 78px);
+  max-width: calc(100% - 112px);
 }
 .stand .machine {
   width: 70px;
