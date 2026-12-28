@@ -315,7 +315,7 @@ function samePairs(
   if (pairs.length < 5) return [];
   const out: { pair: FieldPair; hits: number; of: number; score: number }[] = [];
   for (const to of columns(rows)) {
-    if (to === id?.to) continue;
+    if (to === id?.to || isOwnTime(rows, to)) continue;
     const options: typeof out = [];
     for (const from of columns(source)) {
       for (const as of TRANSFORMS) {
@@ -346,6 +346,14 @@ function samePairs(
     if (options[0]) out.push(options[0]);
   }
   return out.sort((a, b) => b.score - a.score).slice(0, 8);
+}
+
+/** The moment a row was made. It can match the start to the second, and means nothing. */
+function isOwnTime(rows: readonly Flat[], name: string): boolean {
+  const near = rows.filter(
+    (r) => Math.abs(Date.parse(String(r.f[name] ?? '')) - r.at) < 2_000,
+  ).length;
+  return near > rows.length * 0.8;
 }
 
 /** Without a shared ID, fields whose values overlap are what matching can use. */

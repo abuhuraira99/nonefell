@@ -93,10 +93,15 @@ export class Bench {
   usual(call: Call): Reply {
     if (call.method === 'POST')
       return { body: { ok: true, id: this.store(call.path, call.body).id } };
-    const found = this.rows(call.path).filter((r) =>
-      [...call.query].every(([k, v]) => String(r.row[k]) === v),
+    const since = Date.parse(call.query.get('since') ?? '');
+    const found = this.rows(call.path).filter(
+      (r) =>
+        (Number.isNaN(since) || r.at >= since) &&
+        [...call.query].every(([k, v]) => k === 'since' || String(r.row[k]) === v),
     );
-    return { body: found.map((r) => ({ id: r.id, ...r.row })) };
+    return {
+      body: found.map((r) => ({ id: r.id, created_at: new Date(r.at).toISOString(), ...r.row })),
+    };
   }
 
   stop(): Promise<void> {

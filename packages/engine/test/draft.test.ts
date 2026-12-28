@@ -63,6 +63,25 @@ describe('the first draft of a promise', () => {
     expect(questions.some((q) => q.fill?.field === 'mail')).toBe(true);
     expect(promise.to[0]!.filled).not.toContain('mail');
   });
+  it('does not promise that two clocks agree', () => {
+    const quick: DraftEnd = {
+      ...made(),
+      rows: source.map((x) => ({
+        at: x.at + 300,
+        row: {
+          ref: x.row.number,
+          total: x.row.total_cents,
+          created_at: new Date(x.at + 300).toISOString(),
+        },
+      })),
+    };
+    const timed = source.map((x) => ({
+      at: x.at,
+      row: { ...x.row, created_at: new Date(x.at).toISOString() },
+    }));
+    const { promise } = draftPromise({ noun, source: timed, ends: [quick], print });
+    expect(promise.to[0]!.same.map((p) => p.to)).toEqual(['total']);
+  });
   it('never takes an amount or a name for an ID', () => {
     const { promise } = draft(made((_, r) => ({ amount: r['amount'], mail: 'same@example.com' })));
     expect(promise.to[0]!.identity).toBeNull();

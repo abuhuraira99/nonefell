@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import {
   arrival,
   demoPrinter,
@@ -121,10 +122,15 @@ export function score(c: LabCase, troubled: Capture, healthy: Capture): Score {
   };
 }
 
+/** Reads both twins of a case, packed or not. */
 export function loadPair(folder: string, id: string): [Capture, Capture] | null {
   const names = readdirSync(folder);
-  if (!names.includes(`${id}.troubled.json`) || !names.includes(`${id}.healthy.json`)) return null;
-  return ['troubled', 'healthy'].map(
-    (t) => JSON.parse(readFileSync(join(folder, `${id}.${t}.json`), 'utf8')) as Capture,
-  ) as [Capture, Capture];
+  const read = (twin: string): Capture | null => {
+    const name = [`${id}.${twin}.json`, `${id}.${twin}.json.gz`].find((n) => names.includes(n));
+    if (!name) return null;
+    const raw = readFileSync(join(folder, name));
+    return JSON.parse((name.endsWith('.gz') ? gunzipSync(raw) : raw).toString('utf8')) as Capture;
+  };
+  const [troubled, healthy] = [read('troubled'), read('healthy')];
+  return troubled && healthy ? [troubled, healthy] : null;
 }

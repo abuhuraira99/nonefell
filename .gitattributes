@@ -7,3 +7,4 @@
 *.gif binary
 **/fixtures/** -text
 **/golden/** -text
+*.gz binary
