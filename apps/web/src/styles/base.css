@@ -134,6 +134,7 @@ textarea {
   padding: 5px;
   border-radius: var(--pill);
   background: var(--tint);
+  color: var(--ink);
 }
 .pick button {
   position: relative;

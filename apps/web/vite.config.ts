@@ -5,5 +5,8 @@ export default defineConfig({
   root: import.meta.dirname,
   plugins: [preact()],
   worker: { format: 'es' },
-  build: { target: 'es2023', rollupOptions: { input: { home: `${import.meta.dirname}/index.html` } } },
+  build: {
+    target: 'es2023',
+    rollupOptions: { input: { home: `${import.meta.dirname}/index.html` } },
+  },
 });

@@ -7,7 +7,13 @@ export const MACHINE = { width: 80, height: 74 } as const;
 export function inksNow(): Inks {
   const s = getComputedStyle(document.documentElement);
   const v = (n: string): string => s.getPropertyValue(n).trim();
-  return { thread: v('--thread'), other: v('--thread-2'), fallen: v('--fallen'), falling: v('--falling'), strong: v('--strong') };
+  return {
+    thread: v('--thread'),
+    other: v('--thread-2'),
+    fallen: v('--fallen'),
+    falling: v('--falling'),
+    strong: v('--strong'),
+  };
 }
 
 export const startOfDay = (t: number): number => new Date(t).setHours(0, 0, 0, 0);
@@ -19,7 +25,16 @@ export function threadsOf(week: Made): Thread[] {
     const times = new Array<number>(week.steps.length).fill(0);
     for (const v of r.visits) times[place.get(v.step)!] = v.ms;
     const last = r.visits.at(-1)!;
-    return { id: r.id, at: r.at, day: Math.round((startOfDay(r.at) - first) / 86_400_000), reached: r.reached, lost: r.state !== 'landed', took: times, total: last.at + last.ms - r.at, worth: r.total };
+    return {
+      id: r.id,
+      at: r.at,
+      day: Math.round((startOfDay(r.at) - first) / 86_400_000),
+      reached: r.reached,
+      lost: r.state !== 'landed',
+      took: times,
+      total: last.at + last.ms - r.at,
+      worth: r.total,
+    };
   });
 }
 
@@ -29,22 +44,42 @@ export interface Box {
 }
 
 /** Measures the room there is, stands the machines on the line and hands out the hooks below it. */
-export function layPlace(box: Box, week: Made, threads: readonly Thread[], how: Arrangement, empty: boolean): Place {
+export function layPlace(
+  box: Box,
+  week: Made,
+  threads: readonly Thread[],
+  how: Arrangement,
+  empty: boolean,
+): Place {
   const { width, height } = box;
   const narrow = width < 720;
   // Where nothing hangs, the ground sinks and leaves the room to the threads.
-  const share = empty || how === 'when' || how === 'long' ? 0.7 : how === 'share' ? (narrow ? 0.5 : 0.58) : narrow ? 0.42 : 0.5;
+  const share =
+    empty || how === 'when' || how === 'long'
+      ? 0.7
+      : how === 'share'
+        ? narrow
+          ? 0.5
+          : 0.58
+        : narrow
+          ? 0.42
+          : 0.5;
   const ground = Math.round(height * share);
   const steps = week.steps.length;
   const typical = week.steps.map((_, k) => {
-    const list = threads.filter((t) => t.took[k]! > 0).map((t) => t.took[k]!).sort((a, b) => a - b);
+    const list = threads
+      .filter((t) => t.took[k]! > 0)
+      .map((t) => t.took[k]!)
+      .sort((a, b) => a - b);
     return Math.log2(2 + (list[list.length >> 1] ?? 1));
   });
   const most = Math.max(...typical);
   const left = narrow ? 14 : Math.max(28, width * 0.034);
   const right = width - left;
   // A slow step gets a long hop.
-  const weights = Array.from({ length: steps + 1 }, (_, k) => (k === 0 ? 0.95 : k === steps ? 0.95 : 0.8 + 0.3 * (typical[k]! / most)));
+  const weights = Array.from({ length: steps + 1 }, (_, k) =>
+    k === 0 ? 0.95 : k === steps ? 0.95 : 0.8 + 0.3 * (typical[k]! / most),
+  );
   const all = weights.reduce((a, b) => a + b, 0);
   let x = left;
   const at = weights.slice(0, -1).map((w) => (x += (w / all) * (right - left)));
@@ -52,21 +87,47 @@ export function layPlace(box: Box, week: Made, threads: readonly Thread[], how: 
   const lift = MACHINE.height * scale - 5;
   const top = narrow ? 20 : 40;
   const room = ground - top - lift;
-  const crowns = weights.map((_, k) => (k === 0 || k === steps ? room + lift * 0.6 : room * (0.5 + 0.5 * (typical[k]! / most))));
-  return { width, height, ground, left, right, top, steps: at, crowns, lifts: at.map(() => lift), hooks: hooksFor(width, height, ground, narrow), from: week.from, until: week.now };
+  const crowns = weights.map((_, k) =>
+    k === 0 || k === steps ? room + lift * 0.6 : room * (0.5 + 0.5 * (typical[k]! / most)),
+  );
+  return {
+    width,
+    height,
+    ground,
+    left,
+    right,
+    top,
+    steps: at,
+    crowns,
+    lifts: at.map(() => lift),
+    hooks: hooksFor(width, height, ground, narrow),
+    from: week.from,
+    until: week.now,
+  };
 }
 
 /** Seven to nine places to hang, a little up and down, beside the story. */
-function hooksFor(width: number, height: number, ground: number, narrow: boolean): [number, number][] {
+function hooksFor(
+  width: number,
+  height: number,
+  ground: number,
+  narrow: boolean,
+): [number, number][] {
   if (narrow) {
     const room = height - ground;
     // The second row hangs between the first, so no thread runs through a name.
-    return Array.from({ length: 7 }, (_, j) => [width * (j < 4 ? 0.14 + 0.24 * j : 0.26 + 0.24 * (j - 4)), ground + (j < 4 ? 70 : 70 + Math.min(104, room * 0.28))]);
+    return Array.from({ length: 7 }, (_, j) => [
+      width * (j < 4 ? 0.14 + 0.24 * j : 0.26 + 0.24 * (j - 4)),
+      ground + (j < 4 ? 70 : 70 + Math.min(104, room * 0.28)),
+    ]);
   }
   const right = width - Math.max(400, width * 0.3);
   const left = Math.max(28, width * 0.034) + 52;
   const count = 7;
   const short = height < 640;
   const deep = short ? 92 : Math.min(150, (height - ground) * 0.36);
-  return Array.from({ length: count }, (_, j) => [left + ((right - left - 40) / (count - 1)) * j, ground + deep + (j % 2 ? (short ? 18 : 26) : 0) - (j % 3 === 2 ? 10 : 0)]);
+  return Array.from({ length: count }, (_, j) => [
+    left + ((right - left - 40) / (count - 1)) * j,
+    ground + deep + (j % 2 ? (short ? 18 : 26) : 0) - (j % 3 === 2 ? 10 : 0),
+  ]);
 }

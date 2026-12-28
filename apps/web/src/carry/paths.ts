@@ -79,7 +79,9 @@ export function makeLoom(threads: readonly Thread[], place: Place): Loom {
   const steps = place.steps.length;
   const told = Array.from({ length: steps }, (_, k) => {
     const took = threads.map((t) => t.took[k] ?? 0);
-    return new Set(took.filter((v) => v > 0)).size < Math.min(12, threads.length / 6) ? null : ranks(took);
+    return new Set(took.filter((v) => v > 0)).size < Math.min(12, threads.length / 6)
+      ? null
+      : ranks(took);
   });
   // A step that always takes the same time has nothing to tell. There a thread keeps the height
   // it has around it, so it runs on smoothly instead of closing up with its neighbours.
@@ -89,9 +91,14 @@ export function makeLoom(threads: readonly Thread[], place: Place): Loom {
     const behind = told.slice(k + 1).find((t) => t !== null);
     const near = [before, behind].filter((t) => t !== undefined && t !== null);
     if (near.length === 0) return ranks(threads.map((t) => t.worth));
-    return ranks(threads.map((_, i) => near.reduce((n, t) => n + t[i]!, 0) + ((i * 37) % 11) * 0.012));
+    return ranks(
+      threads.map((_, i) => near.reduce((n, t) => n + t[i]!, 0) + ((i * 37) % 11) * 0.012),
+    );
   });
-  const times = threads.filter((t) => !t.lost).map((t) => t.total).sort((a, b) => a - b);
+  const times = threads
+    .filter((t) => !t.lost)
+    .map((t) => t.total)
+    .sort((a, b) => a - b);
   return {
     threads,
     place,
@@ -157,8 +164,20 @@ export function weave(loom: Loom, i: number, how: Arrangement, whole = false): W
         const u = s / PER_HOP;
         const side = u < 0.5 ? (k === 0 ? 0.62 : 1.25) : k === steps ? 0.62 : 1.25;
         // The points crowd towards both feet, where the thread turns.
-        const x = lerp(a, b, k === 0 && u < 0.5 ? u * u * 2 : k === steps && u > 0.5 ? 1 - (1 - u) * (1 - u) * 2 : u);
-        put(at, x, ground - 2 - lerp(up, down, u * u * (3 - 2 * u)) - (1 - q) * 4 * (k > 0 || u > 0.5 ? 1 : 0) - high * Math.sin(Math.PI * u) ** side);
+        const x = lerp(
+          a,
+          b,
+          k === 0 && u < 0.5 ? u * u * 2 : k === steps && u > 0.5 ? 1 - (1 - u) * (1 - u) * 2 : u,
+        );
+        put(
+          at,
+          x,
+          ground -
+            2 -
+            lerp(up, down, u * u * (3 - 2 * u)) -
+            (1 - q) * 4 * (k > 0 || u > 0.5 ? 1 : 0) -
+            high * Math.sin(Math.PI * u) ** side,
+        );
       }
     }
     if (falls) {
@@ -169,7 +188,11 @@ export function weave(loom: Loom, i: number, how: Arrangement, whole = false): W
   }
 
   if (how === 'when') {
-    const x = lerp(left + 14, right - 14, clamp((t.at - place.from) / (place.until - place.from), 0, 1));
+    const x = lerp(
+      left + 14,
+      right - 14,
+      clamp((t.at - place.from) / (place.until - place.from), 0, 1),
+    );
     const high = (ground - top) * (0.2 + 0.8 * loom.worth[i]!) * 0.94;
     const lean = (loom.pace[0]?.[i] ?? 0.5) - 0.5;
     for (let s = 0; s <= cut; s += 1) {
@@ -182,7 +205,11 @@ export function weave(loom: Loom, i: number, how: Arrangement, whole = false): W
       for (let s = cut; s < n; s += 1) {
         const u = (s - cut) / (n - 1 - cut);
         // It bends over and hangs down through the line.
-        put(s, bez(points[cut * 2]!, x1 + 10, x1 + 15, x1 + 15, u), bez(top_, top_ - 16, top_ - 4, ground + 34, u));
+        put(
+          s,
+          bez(points[cut * 2]!, x1 + 10, x1 + 15, x1 + 15, u),
+          bez(top_, top_ - 16, top_ - 4, ground + 34, u),
+        );
       }
     }
     return { points, kept: cut / (n - 1) };
@@ -196,7 +223,11 @@ export function weave(loom: Loom, i: number, how: Arrangement, whole = false): W
       const high = 50 + (j % 9) * 9;
       for (let s = 0; s < n; s += 1) {
         const u = s / (n - 1);
-        put(s, bez(x0, x0 + 6, x1, x1, u), bez(ground - 2, ground - high * 2, ground - high, ground + 34 + (j % 2) * 12, u));
+        put(
+          s,
+          bez(x0, x0 + 6, x1, x1, u),
+          bez(ground - 2, ground - high * 2, ground - high, ground + 34 + (j % 2) * 12, u),
+        );
       }
       return { points, kept: cut / (n - 1) };
     }
@@ -230,6 +261,7 @@ export function weave(loom: Loom, i: number, how: Arrangement, whole = false): W
 
   // The log: one level line per run, one under the other.
   const y = top + i * 0.9;
-  for (let s = 0; s < n; s += 1) put(s, lerp(left, right, s / (n - 1)), Math.min(y, place.height + 40));
+  for (let s = 0; s < n; s += 1)
+    put(s, lerp(left, right, s / (n - 1)), Math.min(y, place.height + 40));
   return { points, kept: cut / (n - 1) };
 }

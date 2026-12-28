@@ -29,7 +29,13 @@ export function Clash({ week }: { week: Made }) {
           <dd class="got">{clash.got}</dd>
         </div>
       </dl>
-      <p>{change ? `Someone changed it, and the first order fell ${change.gap}.` : week.loss.inCommon ? 'All of the lost ones have this. None of the others do.' : 'The run ended there and was marked a success.'}</p>
+      <p>
+        {change
+          ? `Someone changed it, and the first order fell ${change.gap}.`
+          : week.loss.inCommon
+            ? 'All of the lost ones have this. None of the others do.'
+            : 'The run ended there and was marked a success.'}
+      </p>
     </div>
   );
 }
@@ -45,7 +51,11 @@ export function Tale({ week, i, back }: { week: Made; i: number; back: boolean }
       <h2>{r.name}</h2>
       <p>
         {r.item} for {money(r.total)}, {weekday(r.at)} at {clock(r.at)}.{' '}
-        {lost ? `It got as far as “${stop.name}”. ${first(r.name)} has been waiting for ${ago(week.now - r.at)}.` : back ? 'Put back just now.' : `All done ${took(r.visits.at(-1)!.at + r.visits.at(-1)!.ms - r.at)} later.`}
+        {lost
+          ? `It got as far as “${stop.name}”. ${first(r.name)} has been waiting for ${ago(week.now - r.at)}.`
+          : back
+            ? 'Put back just now.'
+            : `All done ${took(r.visits.at(-1)!.at + r.visits.at(-1)!.ms - r.at)} later.`}
       </p>
       <ul>
         {week.steps
@@ -64,4 +74,8 @@ export function Tale({ week, i, back }: { week: Made; i: number; back: boolean }
     </div>
   );
 }
-const NOUN: Record<string, string> = { invoices: 'Invoice', sheet: 'Row in the sheet', mail: 'Email' };
+const NOUN: Record<string, string> = {
+  invoices: 'Invoice',
+  sheet: 'Row in the sheet',
+  mail: 'Email',
+};

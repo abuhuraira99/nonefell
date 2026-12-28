@@ -1,4 +1,14 @@
-import { hang, makeLoom, PER_HOP, sizeOf, weave, type Arrangement, type Loom, type Place, type Thread } from './paths.ts';
+import {
+  hang,
+  makeLoom,
+  PER_HOP,
+  sizeOf,
+  weave,
+  type Arrangement,
+  type Loom,
+  type Place,
+  type Thread,
+} from './paths.ts';
 
 export interface Inks {
   readonly thread: string;
@@ -78,14 +88,20 @@ export class Strings {
     this.ctx = canvas.getContext('2d')!;
   }
 
-  load(threads: readonly Thread[], place: Place, inks: Inks, how: Arrangement, back: ReadonlySet<string> = new Set()): void {
+  load(
+    threads: readonly Thread[],
+    place: Place,
+    inks: Inks,
+    how: Arrangement,
+    back: ReadonlySet<string> = new Set(),
+  ): void {
     const fresh = !this.loom || this.loom.threads !== threads;
     this.loom = makeLoom(threads, place);
     this.inks = inks;
     this.n = sizeOf(place.steps.length);
     this.now = how;
+    this.whole = threads.map((t) => !t.lost || back.has(t.id));
     if (fresh) {
-      this.whole = threads.map((t) => !t.lost || back.has(t.id));
       this.told = threads.map(() => how !== 'log');
       this.drawn = new Float32Array(threads.length).fill(how === 'log' ? 0 : 1);
       this.goal = Float32Array.from(this.drawn);
@@ -111,7 +127,10 @@ export class Strings {
   private resize(): void {
     const { width, height } = this.loom.place;
     const dense = Math.min(2, globalThis.devicePixelRatio || 1);
-    if (this.canvas.width !== Math.round(width * dense) || this.canvas.height !== Math.round(height * dense)) {
+    if (
+      this.canvas.width !== Math.round(width * dense) ||
+      this.canvas.height !== Math.round(height * dense)
+    ) {
       this.canvas.width = Math.round(width * dense);
       this.canvas.height = Math.round(height * dense);
     }
@@ -260,7 +279,10 @@ export class Strings {
       let d = Math.sqrt(close);
       for (const next of [hit - 1, hit + 1]) {
         if (next < 0 || next >= this.n) continue;
-        d = Math.min(d, toLine(f.x, f.y, p[hit * 2]!, p[hit * 2 + 1]!, p[next * 2]!, p[next * 2 + 1]!));
+        d = Math.min(
+          d,
+          toLine(f.x, f.y, p[hit * 2]!, p[hit * 2 + 1]!, p[next * 2]!, p[next * 2 + 1]!),
+        );
       }
       const pull = this.whole[i] ? d : d - 6;
       if (pull < near) {
@@ -272,8 +294,18 @@ export class Strings {
       if (!this.still && speed > 1.5 && d < Math.min(26, speed * 0.6 + 2)) {
         const known = this.plucks.get(i);
         if (!known || known.t > 0.16) {
-          if (!this.whole[i] && this.now === 'carry' && hit > (this.loom.threads[i]!.reached + 1) * PER_HOP) this.nudge(i, Math.min(9, speed * 0.4) * Math.sign(f.x - f.px || 1));
-          else this.plucks.set(i, { hit, size: Math.min(11, 2 + speed * 0.3) * (i % 2 ? 1 : -1), t: 0 });
+          if (
+            !this.whole[i] &&
+            this.now === 'carry' &&
+            hit > (this.loom.threads[i]!.reached + 1) * PER_HOP
+          )
+            this.nudge(i, Math.min(9, speed * 0.4) * Math.sign(f.x - f.px || 1));
+          else
+            this.plucks.set(i, {
+              hit,
+              size: Math.min(11, 2 + speed * 0.3) * (i % 2 ? 1 : -1),
+              t: 0,
+            });
           if (this.sound && rung < 3) {
             this.sound(i, !this.whole[i]);
             rung += 1;
@@ -325,16 +357,30 @@ export class Strings {
         else {
           const step = this.pace[i]! * dt;
           const hop = Math.floor((this.drawn[i]! * (this.n - 1)) / PER_HOP);
-          this.drawn[i] = Math.abs(gap) <= step ? this.goal[i]! : this.drawn[i]! + Math.sign(gap) * step;
+          this.drawn[i] =
+            Math.abs(gap) <= step ? this.goal[i]! : this.drawn[i]! + Math.sign(gap) * step;
           const now = Math.floor((this.drawn[i]! * (this.n - 1)) / PER_HOP);
-          if (gap > 0 && now > hop && now <= this.loom.place.steps.length && now - 1 <= (this.whole[i] ? Infinity : this.loom.threads[i]!.reached)) this.on.passed(now - 1);
+          if (
+            gap > 0 &&
+            now > hop &&
+            now <= this.loom.place.steps.length &&
+            now - 1 <= (this.whole[i] ? Infinity : this.loom.threads[i]!.reached)
+          )
+            this.on.passed(now - 1);
         }
       }
       if (this.drawn[i] === 1 && this.goal[i] === 1 && !this.told[i]) {
         this.told[i] = true;
         if (this.whole[i]) this.on.landed(i);
         else if (!this.still) this.swing.set(i, { a: 0.42, v: 0 });
-        if (this.whole[i] && this.loom.threads[i]!.lost && !this.still) for (const d of [-3, -2, -1, 1, 2, 3]) if (this.whole[i + d]) this.plucks.set(i + d, { hit: this.n - 6, size: (7 - Math.abs(d) * 1.6) * Math.sign(d), t: 0 });
+        if (this.whole[i] && this.loom.threads[i]!.lost && !this.still)
+          for (const d of [-3, -2, -1, 1, 2, 3])
+            if (this.whole[i + d])
+              this.plucks.set(i + d, {
+                hit: this.n - 6,
+                size: (7 - Math.abs(d) * 1.6) * Math.sign(d),
+                t: 0,
+              });
         if (this.told.every(Boolean)) this.on.settled();
       }
     }
@@ -454,9 +500,15 @@ export class Strings {
     ctx.beginPath();
     const spot = (s: number): readonly [number, number] => {
       let x = e >= 1 ? m.to[s * 2]! : m.from[s * 2]! + (m.to[s * 2]! - m.from[s * 2]!) * e;
-      let y = e >= 1 ? m.to[s * 2 + 1]! : m.from[s * 2 + 1]! + (m.to[s * 2 + 1]! - m.from[s * 2 + 1]!) * e;
+      let y =
+        e >= 1
+          ? m.to[s * 2 + 1]!
+          : m.from[s * 2 + 1]! + (m.to[s * 2 + 1]! - m.from[s * 2 + 1]!) * e;
       if (shake !== 0) {
-        const hold = this.now === 'carry' ? Math.sin((Math.PI * (s % PER_HOP)) / PER_HOP) : Math.sin((Math.PI * s) / (n - 1));
+        const hold =
+          this.now === 'carry'
+            ? Math.sin((Math.PI * (s % PER_HOP)) / PER_HOP)
+            : Math.sin((Math.PI * s) / (n - 1));
         const far = Math.abs(s - pluck!.hit) / PER_HOP;
         const w = hold * Math.exp(-far * far * 1.3);
         y += shake * w;

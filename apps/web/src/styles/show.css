@@ -695,7 +695,7 @@
     top: 70px;
   }
   .say h1 {
-    font-size: clamp(27px, 7.900vw, 34px);
+    font-size: clamp(27px, 7.9vw, 34px);
   }
   .say p {
     font-size: 15px;
@@ -910,7 +910,7 @@
     max-width: 44ch;
   }
   .show[data-phase='log'] .say h1 {
-    font-size: clamp(30px, 4.600vw, 52px);
+    font-size: clamp(30px, 4.6vw, 52px);
   }
 }
 @media (min-width: 720px) and (max-height: 820px) {

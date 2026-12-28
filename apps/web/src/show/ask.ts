@@ -15,7 +15,8 @@ const ask = <T>(job: Job): Promise<T> =>
     worker.postMessage({ n, ...job });
   });
 
-export const makeWeek = (seed: number, now: number): Promise<Made> => ask<Made>({ job: 'make', seed, now });
+export const makeWeek = (seed: number, now: number): Promise<Made> =>
+  ask<Made>({ job: 'make', seed, now });
 export const putBack = (id: string): Promise<Back> => ask<Back>({ job: 'back', id });
 export const preview = (id: string): Promise<Back> => ask<Back>({ job: 'preview', id });
 export type { Back, Made };

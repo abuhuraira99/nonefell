@@ -20,7 +20,11 @@ export function makeHarp(count: number): { ring(i: number, lost: boolean): void;
       gain.gain.linearRampToValueAtTime(lost ? 0.7 : 0.42, now + 0.006);
       gain.gain.exponentialRampToValueAtTime(0.0008, now + (lost ? 1.6 : 0.9));
       gain.connect(master);
-      for (const [times, loud] of [[1, 1], [2.001, 0.32], [3.003, 0.1]] as const) {
+      for (const [times, loud] of [
+        [1, 1],
+        [2.001, 0.32],
+        [3.003, 0.1],
+      ] as const) {
         const o = ctx.createOscillator();
         const g = ctx.createGain();
         o.type = 'sine';

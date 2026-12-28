@@ -22,7 +22,11 @@ export function Log({ week }: { week: Made | null }) {
             const list = runs.filter((r) => day(r.at) === d).reverse();
             return (
               <li key={d}>
-                <button type="button" aria-pressed={only === d} onClick={() => setOnly(only === d ? null : d)}>
+                <button
+                  type="button"
+                  aria-pressed={only === d}
+                  onClick={() => setOnly(only === d ? null : d)}
+                >
                   <span class="ticks" aria-hidden="true">
                     {list.map((r) => (
                       <i key={r.id} style={{ height: `${26 + 74 * Math.sqrt(r.runMs / slow)}%` }} />
@@ -45,7 +49,11 @@ export function Log({ week }: { week: Made | null }) {
         {week
           ? shown.map((r) => (
               <li key={r.runId}>
-                <button type="button" aria-expanded={open === r.runId} onClick={() => setOpen(open === r.runId ? null : r.runId)}>
+                <button
+                  type="button"
+                  aria-expanded={open === r.runId}
+                  onClick={() => setOpen(open === r.runId ? null : r.runId)}
+                >
                   <Tick />
                   <b>Run {r.runId}</b>
                   <span>{dayClock(r.at)}</span>
@@ -56,9 +64,7 @@ export function Log({ week }: { week: Made | null }) {
                   </span>
                 </button>
                 {open === r.runId && (
-                  <p>
-                    Started by a webhook call. Finished without errors. Status: success.
-                  </p>
+                  <p>Started by a webhook call. Finished without errors. Status: success.</p>
                 )}
               </li>
             ))
@@ -75,7 +81,13 @@ export function Log({ week }: { week: Made | null }) {
 const Tick = () => (
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
     <circle cx="12" cy="12" r="12" fill="var(--line)" />
-    <path d="m7.4 12.4 3.2 3.2 6-6.6" fill="none" stroke="var(--sheet)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+    <path
+      d="m7.4 12.4 3.2 3.2 6-6.6"
+      fill="none"
+      stroke="var(--sheet)"
+      stroke-width="2.6"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
   </svg>
 );
-

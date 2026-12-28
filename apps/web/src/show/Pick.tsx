@@ -6,7 +6,17 @@ export interface Choice<T extends string> {
 }
 
 /** One choice out of a few, with a pill that travels to the chosen one. */
-export function Pick<T extends string>({ choices, value, onPick, label }: { choices: readonly Choice<T>[]; value: T; onPick: (id: T) => void; label: string }) {
+export function Pick<T extends string>({
+  choices,
+  value,
+  onPick,
+  label,
+}: {
+  choices: readonly Choice<T>[];
+  value: T;
+  onPick: (id: T) => void;
+  label: string;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const mark = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {

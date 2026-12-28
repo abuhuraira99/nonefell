@@ -10,13 +10,26 @@ const B = 'var(--draw-b)';
 const C = 'var(--draw-c)';
 const W = '#fff';
 
-const line = (d: string, stroke = N, w = 2.6): ComponentChildren => <path d={d} fill="none" stroke={stroke} stroke-width={w} stroke-linecap="round" stroke-linejoin="round" />;
+const line = (d: string, stroke = N, w = 2.6): ComponentChildren => (
+  <path
+    d={d}
+    fill="none"
+    stroke={stroke}
+    stroke-width={w}
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+);
 
 const DRAWN: Record<string, ComponentChildren> = {
   'Beeswax candle': (
     <>
       <rect x="16" y="20" width="16" height="22" rx="5" fill={C} />
-      <path d="M16 26c3 3 5-1 8 1s5 2 8-1v-1a5 5 0 0 0-5-5h-6a5 5 0 0 0-5 5Z" fill={W} opacity=".7" />
+      <path
+        d="M16 26c3 3 5-1 8 1s5 2 8-1v-1a5 5 0 0 0-5-5h-6a5 5 0 0 0-5 5Z"
+        fill={W}
+        opacity=".7"
+      />
       {line('M24 20v-4')}
       <path d="M24 5c4 4 4.500 6 4.500 7.500a4.500 4.500 0 0 1-9 0C19.500 11 20 9 24 5Z" fill={A} />
     </>
@@ -48,7 +61,7 @@ const DRAWN: Record<string, ComponentChildren> = {
   ),
   'Room diffuser': (
     <>
-      {line('M20 22 15 6M24 22V4M28 22l5-16', C, 2.400)}
+      {line('M20 22 15 6M24 22V4M28 22l5-16', C, 2.4)}
       <path d="M19 21h10v4c6 2 7 6 7 10a7 7 0 0 1-7 7H19a7 7 0 0 1-7-7c0-4 1-8 7-10Z" fill={B} />
       <path d="M12.400 32h23.200c.4 5-1.600 10-6.600 10H19c-5 0-7-5-6.600-10Z" fill={A} />
     </>
@@ -65,14 +78,26 @@ const DRAWN: Record<string, ComponentChildren> = {
   'Inner tube': (
     <>
       <circle cx="24" cy="25" r="14" fill="none" stroke={N} stroke-width="6.500" />
-      <path d="M15 14.500a14 14 0 0 1 14-2.500" fill="none" stroke={B} stroke-width="2.200" stroke-linecap="round" />
-      {line('M24 11V4', C, 3.600)}
+      <path
+        d="M15 14.500a14 14 0 0 1 14-2.500"
+        fill="none"
+        stroke={B}
+        stroke-width="2.200"
+        stroke-linecap="round"
+      />
+      {line('M24 11V4', C, 3.6)}
     </>
   ),
   'Bell, brass': (
     <>
       <path d="M9 31a15 15 0 0 1 30 0Z" fill={C} />
-      <path d="M15 28a9.500 9.500 0 0 1 7-7.500" fill="none" stroke={W} stroke-width="2.600" stroke-linecap="round" />
+      <path
+        d="M15 28a9.500 9.500 0 0 1 7-7.500"
+        fill="none"
+        stroke={W}
+        stroke-width="2.600"
+        stroke-linecap="round"
+      />
       <rect x="7" y="31" width="34" height="6" rx="3" fill={N} />
       <circle cx="24" cy="13" r="3.500" fill={N} />
       {line('M34 13l4-4M38 18h5', A)}
@@ -100,7 +125,7 @@ const DRAWN: Record<string, ComponentChildren> = {
     <>
       <path d="M6 27c0-9 8-14 18-14s18 5 18 14c0 7-3 11-8 11H14c-5 0-8-4-8-11Z" fill={C} />
       {line('M16 19l4 8M24 17l4 9M32 19l3 7', W, 3)}
-      {line('M9 7c2-2 0-3 2-5M17 7c2-2 0-3 2-5', B, 2.200)}
+      {line('M9 7c2-2 0-3 2-5M17 7c2-2 0-3 2-5', B, 2.2)}
     </>
   ),
   'Cardamom buns, 6': (
@@ -108,7 +133,7 @@ const DRAWN: Record<string, ComponentChildren> = {
       <circle cx="15" cy="31" r="10" fill={C} />
       <circle cx="33" cy="31" r="10" fill={C} />
       <circle cx="24" cy="17" r="10" fill={C} />
-      {line('M15 31a4 4 0 1 1 4 4M33 31a4 4 0 1 1 4 4M24 17a4 4 0 1 1 4 4', N, 2.200)}
+      {line('M15 31a4 4 0 1 1 4 4M33 31a4 4 0 1 1 4 4M24 17a4 4 0 1 1 4 4', N, 2.2)}
     </>
   ),
   'Sourdough starter': (
@@ -131,7 +156,10 @@ const DRAWN: Record<string, ComponentChildren> = {
   ),
   'Bread course': (
     <>
-      <path d="M13 24a8 8 0 1 1 5-14 8 8 0 0 1 12 0 8 8 0 1 1 5 14v13a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4Z" fill={W} />
+      <path
+        d="M13 24a8 8 0 1 1 5-14 8 8 0 0 1 12 0 8 8 0 1 1 5 14v13a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4Z"
+        fill={W}
+      />
       <rect x="13" y="32" width="22" height="9" rx="4" fill={A} />
       {line('M20 28v-4M28 28v-4', B)}
     </>
@@ -140,7 +168,16 @@ const DRAWN: Record<string, ComponentChildren> = {
     <>
       <path d="M13 12h22l-3 11a4 4 0 0 1-4 3h-8a4 4 0 0 1-4-3Z" fill={N} />
       {[
-        [15, 28], [15, 34], [16, 40], [22, 29], [22, 36], [29, 29], [29, 35], [28, 41], [34, 27], [34, 33],
+        [15, 28],
+        [15, 34],
+        [16, 40],
+        [22, 29],
+        [22, 36],
+        [29, 29],
+        [29, 35],
+        [28, 41],
+        [34, 27],
+        [34, 33],
       ].map(([x, y]) => (
         <circle key={`${x}${y}`} cx={x} cy={y} r="2.900" fill={A} />
       ))}
@@ -151,7 +188,13 @@ const DRAWN: Record<string, ComponentChildren> = {
     <>
       <path d="M11 20h26l-3.500 19a4 4 0 0 1-4 3.300h-11a4 4 0 0 1-4-3.300Z" fill={C} />
       <rect x="8" y="12" width="32" height="10" rx="4.500" fill={N} />
-      <path d="M17 26l1.500 10" fill="none" stroke={W} stroke-width="2.600" stroke-linecap="round" />
+      <path
+        d="M17 26l1.500 10"
+        fill="none"
+        stroke={W}
+        stroke-width="2.600"
+        stroke-linecap="round"
+      />
     </>
   ),
   'Monstera, medium': (
@@ -171,7 +214,7 @@ const DRAWN: Record<string, ComponentChildren> = {
   ),
   'Hanging planter': (
     <>
-      {line('M10 26 24 4l14 22', N, 2.200)}
+      {line('M10 26 24 4l14 22', N, 2.2)}
       <path d="M8 26h32c0 9-6 15-16 15S8 35 8 26Z" fill={A} />
       {line('M15 25c-2-5-6-4-7-2M24 25c0-6 4-8 7-6M33 25c1-4 5-4 7-2', C, 3)}
     </>
@@ -181,7 +224,7 @@ const DRAWN: Record<string, ComponentChildren> = {
       <path d="M12 12h24l2 26a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4Z" fill={N} />
       <rect x="12" y="6" width="24" height="7" rx="3" fill={A} />
       <ellipse cx="24" cy="28" rx="7" ry="8.500" fill={C} />
-      {line('M24 20c-3 5 3 10 0 16', N, 2.200)}
+      {line('M24 20c-3 5 3 10 0 16', N, 2.2)}
     </>
   ),
   'Decaf, 250 g': (
@@ -195,7 +238,7 @@ const DRAWN: Record<string, ComponentChildren> = {
     <>
       <path d="M7 14h26L24 39a3 3 0 0 1-5.500 0Z" fill={B} />
       <path d="M12 11h26l-9 25a3 3 0 0 1-5.500 0Z" fill={W} />
-      {line('M25 13v20M18 13l5 16M32 13l-5 16', A, 1.800)}
+      {line('M25 13v20M18 13l5 16M32 13l-5 16', A, 1.8)}
     </>
   ),
   'Hand grinder': (
@@ -211,22 +254,24 @@ const DRAWN: Record<string, ComponentChildren> = {
     <>
       <path d="M5 21h16v8a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7Z" fill={C} />
       <path d="M26 21h16v8a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7Z" fill={A} />
-      {line('M21 24c4-1 4 6 0 6M42 24c4-1 4 6 0 6', N, 2.400)}
-      {line('M11 14c2-2 0-4 2-6M33 14c2-2 0-4 2-6', B, 2.400)}
+      {line('M21 24c4-1 4 6 0 6M42 24c4-1 4 6 0 6', N, 2.4)}
+      {line('M11 14c2-2 0-4 2-6M33 14c2-2 0-4 2-6', B, 2.4)}
     </>
   ),
   'Dotted notebook': (
     <>
       <rect x="12" y="6" width="26" height="36" rx="5" fill={A} />
       <rect x="12" y="6" width="7" height="36" rx="3.500" fill={N} />
-      {line('M25 16h.1M31 16h.1M25 23h.1M31 23h.1M25 30h.1M31 30h.1', W, 3.400)}
+      {line('M25 16h.1M31 16h.1M25 23h.1M31 23h.1M25 30h.1M31 30h.1', W, 3.4)}
       {line('M9 14h5M9 24h5M9 34h5', C)}
     </>
   ),
   'Brush pens, 6': (
     <>
       {[
-        [9, A], [20, N], [31, C],
+        [9, A],
+        [20, N],
+        [31, C],
       ].map(([x, c]) => (
         <g key={String(x)}>
           <rect x={Number(x)} y="16" width="8" height="26" rx="3.500" fill={String(c)} />
@@ -249,7 +294,10 @@ const DRAWN: Record<string, ComponentChildren> = {
       <path d="M9 11a5 5 0 0 1 5-5h20a5 5 0 0 1 5 5v18L27 42H14a5 5 0 0 1-5-5Z" fill={W} />
       <path d="M39 29H31a4 4 0 0 0-4 4v9Z" fill={B} />
       <circle cx="18" cy="16" r="5" fill={C} />
-      <path d="M31 11l1.700 3.400 3.700.5-2.700 2.600.6 3.700-3.300-1.700-3.300 1.700.6-3.700-2.700-2.600 3.700-.5Z" fill={A} />
+      <path
+        d="M31 11l1.700 3.400 3.700.5-2.700 2.600.6 3.700-3.300-1.700-3.300 1.700.6-3.700-2.700-2.600 3.700-.5Z"
+        fill={A}
+      />
       <rect x="13" y="26" width="10" height="9" rx="4" fill={N} />
     </>
   ),
@@ -286,8 +334,14 @@ const MACHINES: Record<MachineKind, ComponentChildren> = {
   door: (
     <>
       <rect x="10" y="14" width="60" height="58" rx="9" fill={W} />
-      <path d="M6 14a8 8 0 0 1 8-8h52a8 8 0 0 1 8 8v7a8.500 8.500 0 0 1-17 0 8.500 8.500 0 0 1-17 0 8.500 8.500 0 0 1-17 0 8.500 8.500 0 0 1-17 0Z" fill={C} />
-      <path d="M23 6h17v15a8.500 8.500 0 0 1-17 0ZM57 6h9a8 8 0 0 1 8 8v7a8.500 8.500 0 0 1-17 0Z" fill={W} />
+      <path
+        d="M6 14a8 8 0 0 1 8-8h52a8 8 0 0 1 8 8v7a8.500 8.500 0 0 1-17 0 8.500 8.500 0 0 1-17 0 8.500 8.500 0 0 1-17 0 8.500 8.500 0 0 1-17 0Z"
+        fill={C}
+      />
+      <path
+        d="M23 6h17v15a8.500 8.500 0 0 1-17 0ZM57 6h9a8 8 0 0 1 8 8v7a8.500 8.500 0 0 1-17 0Z"
+        fill={W}
+      />
       <rect x="17" y="38" width="22" height="34" rx="6" fill={N} />
       <circle cx="34" cy="56" r="2.200" fill={C} />
       <rect x="45" y="38" width="18" height="16" rx="5" fill={B} />
@@ -311,8 +365,11 @@ const MACHINES: Record<MachineKind, ComponentChildren> = {
       <circle cx="61" cy="36" r="3.600" fill={C} class="lamp" />
       <rect x="17" y="42" width="46" height="6" rx="3" fill={A} />
       <g class="slip">
-        <path d="M22 45h36v24l-4.500-3-4.500 3-4.500-3-4.500 3-4.500-3-4.500 3-4.500-3-4.500 3Z" fill={W} />
-        {line('M29 52h15M29 58h22', B, 2.800)}
+        <path
+          d="M22 45h36v24l-4.500-3-4.500 3-4.500-3-4.500 3-4.500-3-4.500 3-4.500-3-4.500 3Z"
+          fill={W}
+        />
+        {line('M29 52h15M29 58h22', B, 2.8)}
       </g>
     </>
   ),
@@ -320,14 +377,17 @@ const MACHINES: Record<MachineKind, ComponentChildren> = {
     <>
       <rect x="7" y="8" width="66" height="64" rx="12" fill={W} />
       <path d="M7 25v-5A12 12 0 0 1 19 8h42a12 12 0 0 1 12 12v5Z" fill={N} />
-      {line('M17 35h12M37 35h26M17 46h12M37 46h20', B, 4.400)}
-      <g class="row">{line('M17 58h12M37 58h26', C, 4.400)}</g>
+      {line('M17 35h12M37 35h26M17 46h12M37 46h20', B, 4.4)}
+      <g class="row">{line('M17 58h12M37 58h26', C, 4.4)}</g>
     </>
   ),
   post: (
     <>
       <rect x="34" y="46" width="12" height="27" rx="5" fill={B} />
-      <path d="M8 31a19 19 0 0 1 19-19h26a19 19 0 0 1 19 19v18a7 7 0 0 1-7 7H15a7 7 0 0 1-7-7Z" fill={N} />
+      <path
+        d="M8 31a19 19 0 0 1 19-19h26a19 19 0 0 1 19 19v18a7 7 0 0 1-7 7H15a7 7 0 0 1-7-7Z"
+        fill={N}
+      />
       <path d="M8 31a19 19 0 0 1 38 0v25H15a7 7 0 0 1-7-7Z" fill={W} />
       <rect x="16" y="33" width="22" height="6" rx="3" fill={N} />
       <g class="flag">
@@ -345,7 +405,7 @@ const MACHINES: Record<MachineKind, ComponentChildren> = {
         <rect x="13" y="33" width="54" height="17" rx="7" fill={W} />
         {line('M34 41.500h12', C, 4)}
       </g>
-      {line('M36 22h8M36 60h8', B, 3.400)}
+      {line('M36 22h8M36 60h8', B, 3.4)}
     </>
   ),
   sign: (

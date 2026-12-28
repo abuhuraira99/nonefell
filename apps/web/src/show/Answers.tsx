@@ -7,7 +7,10 @@ const at = (v: number): Record<string, string> => ({ left: `${v}px` });
 
 /** Days along the line, and the moment someone changed the flow. */
 export function When({ week, place }: { week: Made; place: Place }) {
-  const x = (t: number): number => place.left + 14 + ((t - place.from) / (place.until - place.from)) * (place.right - place.left - 28);
+  const x = (t: number): number =>
+    place.left +
+    14 +
+    ((t - place.from) / (place.until - place.from)) * (place.right - place.left - 28);
   const days: number[] = [];
   for (let t = startOfDay(week.from) + 86_400_000; t < week.now; t += 86_400_000) days.push(t);
   const { change } = week.loss;
@@ -36,11 +39,26 @@ export function When({ week, place }: { week: Made; place: Place }) {
   );
 }
 
-export function Long({ threads, place, lost }: { threads: readonly Thread[]; place: Place; lost: number }) {
-  const times = threads.filter((t) => !t.lost).map((t) => t.total).sort((a, b) => a - b);
+export function Long({
+  threads,
+  place,
+  lost,
+}: {
+  threads: readonly Thread[];
+  place: Place;
+  lost: number;
+}) {
+  const times = threads
+    .filter((t) => !t.lost)
+    .map((t) => t.total)
+    .sort((a, b) => a - b);
   const longest = (times[Math.floor(times.length * 0.98)] ?? 1) * 1.08;
-  const step = [250, 500, 1_000, 2_000, 5_000, 10_000].find((s) => longest / s < (place.width < 720 ? 4 : 7)) ?? 20_000;
-  const x = (ms: number): number => place.left + 16 + (ms / longest) * (place.right - 14 - place.left - 16);
+  const step =
+    [250, 500, 1_000, 2_000, 5_000, 10_000].find(
+      (s) => longest / s < (place.width < 720 ? 4 : 7),
+    ) ?? 20_000;
+  const x = (ms: number): number =>
+    place.left + 16 + (ms / longest) * (place.right - 14 - place.left - 16);
   const half = times[times.length >> 1] ?? 0;
   const marks = Array.from({ length: Math.floor(longest / step) }, (_, k) => (k + 1) * step);
   return (

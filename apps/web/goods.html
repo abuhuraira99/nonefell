@@ -1,5 +1,71 @@
-<!doctype html><html data-scheme="azure"><body style="background:#1d6ff2;margin:20px"><div id="a"></div><script type="module">
-import { render, h } from 'preact'; import './src/styles/tokens.css'; import { Good, Machine } from './src/show/Goods.tsx';
-const names=['Beeswax candle','Olive soap bar','Linen spray','Gift box, small','Room diffuser','Brake pads','Inner tube','Bell, brass','Chain, 11 speed','Saddle bag','Rye loaf','Cardamom buns, 6','Sourdough starter','Granola tin','Bread course','String of pearls','Terracotta pot','Monstera, medium','Plant food','Hanging planter','House blend, 250 g','Decaf, 250 g','Filter papers','Hand grinder','Tasting set','Dotted notebook','Brush pens, 6','Wall calendar','Sticker sheet','Desk tray'];
-render(h('div',{},h('div',{style:'display:grid;grid-template-columns:repeat(10,1fr);gap:16px'},names.map(n=>h('div',{style:'width:104px;height:104px;border-radius:99px;background:#ffe6d2;display:grid;place-items:center'},h(Good,{name:n,size:68})))),h('div',{style:'display:flex;gap:30px;margin-top:30px'},['door','gate','printer','sheet','post','drawer','sign'].map(k=>h('div',{style:'zoom:1.8'},h(Machine,{kind:k}))))),document.getElementById('a'));
-</script></body></html>
+<!doctype html>
+<html data-scheme="azure">
+  <body style="background: #1d6ff2; margin: 20px">
+    <div id="a"></div>
+    <script type="module">
+      import { render, h } from 'preact';
+      import './src/styles/tokens.css';
+      import { Good, Machine } from './src/show/Goods.tsx';
+      const names = [
+        'Beeswax candle',
+        'Olive soap bar',
+        'Linen spray',
+        'Gift box, small',
+        'Room diffuser',
+        'Brake pads',
+        'Inner tube',
+        'Bell, brass',
+        'Chain, 11 speed',
+        'Saddle bag',
+        'Rye loaf',
+        'Cardamom buns, 6',
+        'Sourdough starter',
+        'Granola tin',
+        'Bread course',
+        'String of pearls',
+        'Terracotta pot',
+        'Monstera, medium',
+        'Plant food',
+        'Hanging planter',
+        'House blend, 250 g',
+        'Decaf, 250 g',
+        'Filter papers',
+        'Hand grinder',
+        'Tasting set',
+        'Dotted notebook',
+        'Brush pens, 6',
+        'Wall calendar',
+        'Sticker sheet',
+        'Desk tray',
+      ];
+      render(
+        h(
+          'div',
+          {},
+          h(
+            'div',
+            { style: 'display:grid;grid-template-columns:repeat(10,1fr);gap:16px' },
+            names.map((n) =>
+              h(
+                'div',
+                {
+                  style:
+                    'width:104px;height:104px;border-radius:99px;background:#ffe6d2;display:grid;place-items:center',
+                },
+                h(Good, { name: n, size: 68 }),
+              ),
+            ),
+          ),
+          h(
+            'div',
+            { style: 'display:flex;gap:30px;margin-top:30px' },
+            ['door', 'gate', 'printer', 'sheet', 'post', 'drawer', 'sign'].map((k) =>
+              h('div', { style: 'zoom:1.8' }, h(Machine, { kind: k })),
+            ),
+          ),
+        ),
+        document.getElementById('a'),
+      );
+    </script>
+  </body>
+</html>

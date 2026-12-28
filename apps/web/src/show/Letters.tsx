@@ -6,7 +6,8 @@ import { ago, first, plain, weekday } from './Story.tsx';
 const ASK: readonly ((item: string, day: string, since: string) => string)[] = [
   (item, day) => `Hi! I ordered the ${item} on ${day} and never got an email. Did it go through?`,
   (item) => `The ${item} was meant to be a present. Any news?`,
-  (_item, _day, since) => `Hello? It has been ${since}. My card was charged, and I have no invoice.`,
+  (_item, _day, since) =>
+    `Hello? It has been ${since}. My card was charged, and I have no invoice.`,
   (item) => `Just checking on my ${item}. Your site said “thank you”, and then nothing.`,
 ];
 const THANK: readonly ((item: string) => string)[] = [
@@ -23,12 +24,16 @@ const THANK: readonly ((item: string) => string)[] = [
 export function Letters({ week, on }: { week: Made | null; on: boolean }) {
   const [shown, setShown] = useState(0);
   const lost = week ? week.records.filter((r) => week.loss.records.includes(r.id)) : [];
-  const three = [lost[0], lost[Math.floor(lost.length / 2)], lost.at(-1)].filter((r) => r !== undefined);
+  const three = [lost[0], lost[Math.floor(lost.length / 2)], lost.at(-1)].filter(
+    (r) => r !== undefined,
+  );
   useEffect(() => {
     setShown(0);
     if (!week || !on) return undefined;
     const quick = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const timers = [700, 2_300, 4_200].map((ms, i) => setTimeout(() => setShown(i + 1), quick ? 0 : ms));
+    const timers = [700, 2_300, 4_200].map((ms, i) =>
+      setTimeout(() => setShown(i + 1), quick ? 0 : ms),
+    );
     return () => timers.forEach(clearTimeout);
   }, [week, on]);
   if (!week) return null;

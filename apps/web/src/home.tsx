@@ -2,6 +2,7 @@ import { render } from 'preact';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/show.css';
+import './styles/path.css';
 import { Mark } from './show/Mark.tsx';
 import { Show } from './show/Show.tsx';
 
