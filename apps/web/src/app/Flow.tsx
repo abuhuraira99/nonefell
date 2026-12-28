@@ -204,7 +204,13 @@ function Drawn({
       },
     });
     strings.current = s;
-    return () => s.stop();
+    const dark = matchMedia('(prefers-color-scheme: dark)');
+    const turn = (): void => s.recolour(inksNow());
+    dark.addEventListener('change', turn);
+    return () => {
+      dark.removeEventListener('change', turn);
+      s.stop();
+    };
   }, []);
   useEffect(() => {
     const s = strings.current;
@@ -303,7 +309,11 @@ function Drawn({
           </ol>
         )}
         <canvas ref={canvas} />
-        <ul class="goods plain" data-size={how === 'carry' ? 'big' : 'small'}>
+        <ul
+          class="goods plain"
+          data-size={how === 'carry' ? 'big' : 'small'}
+          inert={how !== 'carry'}
+        >
           {hung.slice(0, 7).map((i) => (
             <li
               key={threads[i]!.id}
@@ -313,6 +323,7 @@ function Drawn({
             >
               <a
                 href={`#/${base.replace('/flows/', '/f/')}/r/${encodeURIComponent(ids[i]!)}`}
+                aria-label={`${dayClock(threads[i]!.at)}, ${WORDS[states[i]!]}`}
                 onFocus={() => strings.current?.choose(i)}
                 onPointerEnter={() => setSeen(i)}
               >

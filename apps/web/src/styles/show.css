@@ -426,6 +426,7 @@
 }
 .goods li[data-seen='true'] button {
   background: var(--draw-c);
+  color: var(--on-warm);
 }
 .goods li[data-home='true'] button {
   transform: scale(0);
@@ -521,7 +522,7 @@
 }
 .tale path {
   fill: none;
-  stroke: #fff;
+  stroke: var(--on-line);
   stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -548,10 +549,11 @@
 }
 .clash .want {
   background: var(--draw-a);
-  color: #fff;
+  color: var(--on-line);
 }
 .clash .got {
   background: var(--draw-c);
+  color: var(--on-warm);
 }
 
 .letters {

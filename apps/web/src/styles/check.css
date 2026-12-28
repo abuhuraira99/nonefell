@@ -168,7 +168,7 @@
 }
 .spot[data-seen='true'] span {
   background: var(--falling);
-  color: var(--ink);
+  color: var(--on-warm);
 }
 .slate {
   margin-top: 20px;
@@ -239,6 +239,7 @@
 }
 .finds li[data-how='likely'] .proof b {
   background: var(--falling);
+  color: var(--on-warm);
 }
 .proof code {
   max-width: 100%;

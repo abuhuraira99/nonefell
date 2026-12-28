@@ -175,7 +175,7 @@ export function Result({ map, onAgain }: { map: FlowMap; onAgain?: () => void })
         class="strip"
         ref={strip}
         tabIndex={0}
-        role="img"
+        role="group"
         aria-label={`The workflow drawn as ${map.steps.length} steps. The list below says the same in words.`}
       >
         <div style={{ width: `${drawn.width}px`, height: `${drawn.height}px` }}>

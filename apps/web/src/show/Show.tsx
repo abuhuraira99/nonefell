@@ -325,7 +325,12 @@ export function Show() {
           )}
           <canvas ref={canvas} />
           {week && phase !== 'log' && (
-            <ul class="goods" data-size={how === 'carry' ? 'big' : 'small'}>
+            <ul
+              class="goods"
+              data-size={how === 'carry' ? 'big' : 'small'}
+              // Small ones lie over each other. There the whole stage answers to the pointer.
+              inert={how !== 'carry'}
+            >
               {all.map((i, j) => {
                 const r = week.records[i]!;
                 const home = back.includes(r.id);

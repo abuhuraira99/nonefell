@@ -24,7 +24,7 @@
 /* Azure ground, white threads, apricot for what falls, navy for words. */
 :root {
   --page: #1d6ff2;
-  --page-2: #3a83f6;
+  --page-2: #175dd4;
   --on-page: #ffffff;
   --sheet: #ffffff;
   --well: #edf4ff;
@@ -38,8 +38,40 @@
   --falling: #ffb66e;
   --fallen-tint: #ffe6d2;
   --line: #1d6ff2;
+  --on-line: #ffffff;
+  --on-warm: #0a2a66;
   --press: #0a2a66;
   --press-2: #173b82;
   --on-press: #ffffff;
   --shadow: 0 26px 60px -30px rgb(5 25 75 / 0.55);
+}
+
+/* After dark: the same azure, with the light turned down. Paper stays white. */
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --draw-n: #4a78e0;
+    --draw-a: #6ea8ff;
+    --draw-b: #b7d3ff;
+    --page: #0a1a40;
+    --page-2: #1b3472;
+    --on-page: #eef4ff;
+    --sheet: #12275a;
+    --well: #182f69;
+    --tint: #1f3a7c;
+    --ink: #e8f0ff;
+    --ink-2: #a9bfea;
+    --thread: #9cc3ff;
+    --thread-2: #4a7fe0;
+    --strong: #ffd9b8;
+    --fallen: #ffcf9f;
+    --falling: #ffb66e;
+    --fallen-tint: #4b3a55;
+    --line: #5b9bff;
+    --on-line: #0a1a40;
+    --press: #e8f0ff;
+    --press-2: #ffffff;
+    --on-press: #0a2a66;
+    --shadow: 0 26px 60px -30px rgb(0 6 26 / 0.8);
+    color-scheme: dark;
+  }
 }

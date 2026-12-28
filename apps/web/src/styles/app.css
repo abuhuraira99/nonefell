@@ -322,6 +322,7 @@ pre code {
 }
 .dots[data-fell='true'] i[data-has='true'] {
   background: var(--draw-c);
+  color: var(--on-warm);
 }
 .client + .client {
   margin-top: 30px;
@@ -422,6 +423,7 @@ pre code {
 }
 .goods.plain li[data-seen='true'] a {
   background: var(--draw-c);
+  color: var(--on-warm);
 }
 .goods.plain span {
   top: 68px;
@@ -643,6 +645,7 @@ pre code {
 }
 .turned span:last-child {
   background: var(--draw-c);
+  color: var(--on-warm);
 }
 .list-head {
   margin: 34px 0 10px;
@@ -788,6 +791,7 @@ pre code {
 }
 .homeward i[data-trouble='true'] {
   background: var(--draw-c);
+  color: var(--on-warm);
 }
 
 /* Connecting */
@@ -857,7 +861,7 @@ pre code {
 }
 .tiles button[aria-pressed='true'] {
   background: var(--line);
-  color: #fff;
+  color: var(--on-line);
 }
 .tiles button[aria-expanded='true'] {
   background: var(--tint);
@@ -932,7 +936,7 @@ pre code {
 }
 .flows button[aria-pressed='true'] {
   background: var(--line);
-  color: #fff;
+  color: var(--on-line);
 }
 .flows span {
   color: var(--ink-2);

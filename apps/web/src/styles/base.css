@@ -215,7 +215,7 @@ textarea {
 }
 @media (hover: hover) and (pointer: fine) {
   .quiet:hover:not([disabled]) {
-    background: color-mix(in oklch, var(--page-2), white 14%);
+    background: color-mix(in oklch, var(--page-2), var(--on-page) 14%);
   }
   .quiet.in:hover:not([disabled]) {
     background: color-mix(in oklch, var(--tint), var(--line) 14%);

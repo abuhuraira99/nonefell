@@ -85,7 +85,7 @@
   stroke-linejoin: round;
 }
 .path .faint {
-  stroke: #fff;
+  stroke: var(--sheet);
   opacity: 0.85;
 }
 .path .went {
@@ -241,7 +241,7 @@
   stroke-linejoin: round;
 }
 .made[data-is='true'] h3 path {
-  stroke: #fff;
+  stroke: var(--on-line);
 }
 .ball {
   position: absolute;
