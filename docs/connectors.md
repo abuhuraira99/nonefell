@@ -8,10 +8,10 @@ A connector is one file that knows how to list the rows of one kind of place. Al
 | --------------------- | ----- | --------- | ------------------------------- | ------------------------ |
 | Any JSON address      | yes   | yes       | your repeat header, or a search | Real servers in the lab  |
 | Postgres              | yes   | yes       | unique index                    | The real engine (PGlite) |
-| Google Sheets         | yes   | yes       | searched first                  | A stand-in               |
-| HubSpot               | yes   | yes       | unique property                 | A stand-in               |
+| Google Sheets         | yes   | yes       | searched first                  | A live test sheet        |
+| HubSpot               | yes   | yes       | unique property                 | A live test account      |
 | Airtable              | yes   | yes       | unique field                    | A stand-in               |
-| Shopify orders        | yes   | never     | none needed                     | A stand-in               |
+| Shopify orders        | yes   | never     | none needed                     | A live dev shop          |
 | File or inbox address | yes   | never     | none needed                     | Real                     |
 
 | Platform | Reads                                                     | Tried against     |
