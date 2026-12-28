@@ -100,7 +100,9 @@ export function makeWeek(seed: number, options: WeekOptions): Week {
   const firstLost = times[Math.min(...lost)]!;
   // The unlucky edit happens shortly before the first loss, never before an order that landed.
   const previous = times[Math.min(...lost) - 1] ?? from;
-  const editAt = Math.max(previous + 60_000, firstLost - rng.int(4, 26) * 60_000);
+  // Two orders can come seconds apart, so the edit never gets more than half of the gap.
+  const clear = Math.min(60_000, Math.ceil((firstLost - previous) / 2));
+  const editAt = Math.max(previous + clear, firstLost - rng.int(4, 26) * 60_000);
   const harmlessAt = from + Math.round((0.15 + rng.next() * 0.2) * 7 * DAY);
   const file = (version: string, greeting: string, edited: boolean): Json =>
     orderFlow({ trouble, edited, shop: shop.name, greeting, version });
