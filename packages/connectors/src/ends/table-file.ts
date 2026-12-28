@@ -5,7 +5,9 @@ import { Trouble } from '../contract.ts';
 export function readCsv(text: string): Json[] {
   const body = text.replace(/^\uFEFF/, '');
   const head = body.slice(0, body.search(/\r?\n|$/));
-  const by = [',', ';', '\t', '|'].map((c) => [c, head.split(c).length] as const).sort((a, b) => b[1] - a[1])[0]![0];
+  const by = [',', ';', '\t', '|']
+    .map((c) => [c, head.split(c).length] as const)
+    .sort((a, b) => b[1] - a[1])[0]![0];
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = '';
@@ -32,8 +34,14 @@ export function readCsv(text: string): Json[] {
   }
   if (cell !== '' || row.length > 0) rows.push([...row, cell]);
   const [names, ...rest] = rows.filter((r) => r.some((v) => v.trim() !== ''));
-  if (!names || names.length < 2) throw new Trouble('answer', 'This doesn’t look like a table. The first line has to hold the column names');
-  return rest.map((r) => Object.fromEntries(names.map((n, i) => [n.trim() || `column ${i + 1}`, r[i] ?? ''])));
+  if (!names || names.length < 2)
+    throw new Trouble(
+      'answer',
+      'This doesn’t look like a table. The first line has to hold the column names',
+    );
+  return rest.map((r) =>
+    Object.fromEntries(names.map((n, i) => [n.trim() || `column ${i + 1}`, r[i] ?? ''])),
+  );
 }
 
 /** Rows that a person or another tool handed over: a file, or calls to an inbox address. */
@@ -43,7 +51,13 @@ export const handedOver: End = {
   tried: 'real',
   readOnly: 'No key needed. Records are sent to Nonefell',
   settleMs: 0,
-  settings: [{ name: 'time', label: 'Column with the time', optional: true, example: 'created_at' }],
-  protection: () => ({ kind: 'none', words: 'This is only a copy. The real place has to be connected before anything can be put back' }),
+  settings: [
+    { name: 'time', label: 'Column with the time', optional: true, example: 'created_at' },
+  ],
+  protection: () => ({
+    kind: 'none',
+    words:
+      'This is only a copy. The real place has to be connected before anything can be put back',
+  }),
   list: () => Promise.resolve({ rows: [] }),
 };

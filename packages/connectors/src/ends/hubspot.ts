@@ -13,12 +13,28 @@ export const hubspot: End = {
     { name: 'type', label: 'What to read', example: 'contacts' },
     { name: 'key', label: 'Service key for reading', secret: true },
     { name: 'properties', label: 'Fields to compare', example: 'email, firstname, order_number' },
-    { name: 'unique', label: 'Unique field', optional: true, example: 'email', help: 'HubSpot uses it to avoid a second copy' },
-    { name: 'writeKey', label: 'Service key for writing', secret: true, optional: true, help: 'Only needed to put records back' },
+    {
+      name: 'unique',
+      label: 'Unique field',
+      optional: true,
+      example: 'email',
+      help: 'HubSpot uses it to avoid a second copy',
+    },
+    {
+      name: 'writeKey',
+      label: 'Service key for writing',
+      secret: true,
+      optional: true,
+      help: 'Only needed to put records back',
+    },
   ],
   protection: (s) =>
     s['unique']
-      ? { kind: 'native', words: `Updates the record with the same ${s['unique']} instead of making a second one`, keepsKeyMs: Infinity }
+      ? {
+          kind: 'native',
+          words: `Updates the record with the same ${s['unique']} instead of making a second one`,
+          keepsKeyMs: Infinity,
+        }
       : { kind: 'look', words: 'Is searched before anything is written', settleMs: 20_000 },
 
   async list(s, ask, { since, cursor }) {
@@ -33,13 +49,17 @@ export const hubspot: End = {
     const rows = body.results.map(toRow);
     const next = body.paging?.next?.after;
     // One search stops at 10,000 results, so the next one starts at the last time seen.
-    if (next && Number(next) >= 9_800) return { rows, cursor: `${timeOf(body.results.at(-1)!.updatedAt)}|` };
+    if (next && Number(next) >= 9_800)
+      return { rows, cursor: `${timeOf(body.results.at(-1)!.updatedAt)}|` };
     if (next) return { rows, cursor: `${from}|${next}` };
     return { rows, readThrough: asked - this.settleMs };
   },
 
   async find(s, ask, field, value) {
-    const body = await search(s, ask, { filterGroups: [{ filters: [{ propertyName: field, operator: 'EQ', value }] }], limit: 1 });
+    const body = await search(s, ask, {
+      filterGroups: [{ filters: [{ propertyName: field, operator: 'EQ', value }] }],
+      limit: 1,
+    });
     return body.results[0] ? toRow(body.results[0]) : null;
   },
 
@@ -49,7 +69,9 @@ export const hubspot: End = {
     const unique = s['unique'];
     if (!unique) return post(ask, `${API}/${type(s)}`, headers, { properties });
     if (!properties[unique]) return { ok: false, why: `The record has no ${unique}` };
-    return post(ask, `${API}/${type(s)}/batch/upsert`, headers, { inputs: [{ idProperty: unique, id: properties[unique], properties }] });
+    return post(ask, `${API}/${type(s)}/batch/upsert`, headers, {
+      inputs: [{ idProperty: unique, id: properties[unique], properties }],
+    });
   },
 };
 
@@ -60,10 +82,25 @@ interface Found {
   properties: Json;
 }
 const type = (s: Settings): string => encodeURIComponent(need(s, 'type'));
-const toRow = (r: Found): { id: string; at: number; row: Json } => ({ id: r.id, at: timeOf(r.createdAt), row: r.properties });
+const toRow = (r: Found): { id: string; at: number; row: Json } => ({
+  id: r.id,
+  at: timeOf(r.createdAt),
+  row: r.properties,
+});
 
-async function search(s: Settings, ask: Parameters<End['list']>[1], query: Json): Promise<{ results: Found[]; paging?: { next?: { after?: string } } }> {
-  const properties = (s['properties'] ?? '').split(',').map((p) => p.trim()).filter(Boolean);
-  const { body } = await readJson(ask, `${API}/${type(s)}/search`, { method: 'POST', headers: bearer(need(s, 'key')), body: JSON.stringify({ limit: 200, properties, ...query }) });
+async function search(
+  s: Settings,
+  ask: Parameters<End['list']>[1],
+  query: Json,
+): Promise<{ results: Found[]; paging?: { next?: { after?: string } } }> {
+  const properties = (s['properties'] ?? '')
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const { body } = await readJson(ask, `${API}/${type(s)}/search`, {
+    method: 'POST',
+    headers: bearer(need(s, 'key')),
+    body: JSON.stringify({ limit: 200, properties, ...query }),
+  });
   return body as { results: Found[] };
 }

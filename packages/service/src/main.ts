@@ -15,7 +15,8 @@ const running = await serve({
 });
 
 console.log(`Nonefell is open at ${running.base}`);
-if (!running.stores.desk.one('SELECT 1 FROM people')) console.log(`First visit: ${running.base}/app/  Setup code: ${running.setupCode}`);
+if (!running.stores.desk.one('SELECT 1 FROM people'))
+  console.log(`First visit: ${running.base}/app/  Setup code: ${running.setupCode}`);
 
 let timer: NodeJS.Timeout;
 const again = (): void => {

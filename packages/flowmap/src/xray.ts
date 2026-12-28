@@ -59,6 +59,8 @@ const filterGap: RuleFn = (s, g) => {
   const missing = isFilter ? 1 : s.outs.findIndex((_, i) => i < 2 && !wired(g, s.id, i));
   if (missing < 0) return null;
   const used = isFilter || missing === 1 ? 0 : 1;
+  // A check that sends failures somewhere and lets the good ones end is what this page recommends.
+  if (used === 1 && rulesOf(s.params).some((r) => TRUTH.test(r.left))) return null;
   if (!hasEffectAfter(g, s.id, used)) return null;
   const exact = rulesOf(s.params).some(
     (r) => /^equals?$/.test(r.op) && r.right !== '' && !/^(?:true|false|\d+)$/.test(r.right),
@@ -235,7 +237,12 @@ const firstPage: RuleFn = (s, g) => {
 };
 
 const emptyEnds: RuleFn = (s, g) => {
-  if (s.kind !== 'read' || s.keepsGoingWhenEmpty || !g.before.has(s.id)) return null;
+  const asks =
+    s.kind === 'read' ||
+    (s.kind === 'call' &&
+      !isEffect(s) &&
+      LISTING.test(String(s.params['url'] ?? '').replace(/\?.*$/, '')));
+  if (!asks || s.keepsGoingWhenEmpty || !g.before.has(s.id)) return null;
   const fromTrigger = (g.before.get(s.id) ?? []).every((l) =>
     /schedule|cron|interval|manual/i.test(g.step.get(l.from)!.type),
   );

@@ -1,4 +1,12 @@
-import { need, readJson, timeOf, Trouble, type Ask, type Json, type Settings } from '../contract.ts';
+import {
+  need,
+  readJson,
+  timeOf,
+  Trouble,
+  type Ask,
+  type Json,
+  type Settings,
+} from '../contract.ts';
 import type { FlowFile, Platform } from '../platform.ts';
 import { readFlow } from '@nonefell/flowmap';
 import { readRun, type N8nExecution } from './run.ts';
@@ -10,7 +18,12 @@ export const n8n: Platform = {
   readOnly: 'workflow:list, workflow:read, execution:list and execution:read',
   settings: [
     { name: 'url', label: 'Address of your n8n', example: 'https://n8n.example.com' },
-    { name: 'key', label: 'API key', secret: true, help: 'Settings, n8n API. Tick only the four reading scopes' },
+    {
+      name: 'key',
+      label: 'API key',
+      secret: true,
+      help: 'Settings, n8n API. Tick only the four reading scopes',
+    },
   ],
 
   async flows(s, ask) {
@@ -19,11 +32,18 @@ export const n8n: Platform = {
     do {
       const page = await call(s, ask, `/workflows?limit=250&excludePinnedData=true${cursor}`);
       out.push(...(page['data'] as Json[]));
-      cursor = page['nextCursor'] ? `&cursor=${encodeURIComponent(String(page['nextCursor']))}` : '';
+      cursor = page['nextCursor']
+        ? `&cursor=${encodeURIComponent(String(page['nextCursor']))}`
+        : '';
     } while (cursor && out.length < 5_000);
     return out
       .filter((w) => w['isArchived'] !== true)
-      .map((w) => ({ id: String(w['id']), name: String(w['name']), active: w['active'] === true || Boolean(w['activeVersionId']), changedAt: timeOf(w['updatedAt']) }));
+      .map((w) => ({
+        id: String(w['id']),
+        name: String(w['name']),
+        active: w['active'] === true || Boolean(w['activeVersionId']),
+        changedAt: timeOf(w['updatedAt']),
+      }));
   },
 
   async file(s, ask, id) {
@@ -33,7 +53,11 @@ export const n8n: Platform = {
 
   /** Newest first, page by page, until runs older than `since` appear. */
   async runs(s, ask, id, { since, cursor }, print, keep, mapOf) {
-    const page = await call(s, ask, `/executions?includeData=true&limit=50&workflowId=${encodeURIComponent(id)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
+    const page = await call(
+      s,
+      ask,
+      `/executions?includeData=true&limit=50&workflowId=${encodeURIComponent(id)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
+    );
     const all = page['data'] as (N8nExecution & { dataTooLargeToDisplay?: boolean })[];
     const fresh = all.filter((e) => timeOf(e.startedAt) >= since);
     const files: FlowFile[] = [];
@@ -54,7 +78,12 @@ export const n8n: Platform = {
       runs,
       files,
       ...(more ? { cursor: String(page['nextCursor']) } : {}),
-      ...(hidden ? { limits: 'n8n doesn’t keep the data of these runs. Turn on “Save successful production executions”' } : {}),
+      ...(hidden
+        ? {
+            limits:
+              'n8n doesn’t keep the data of these runs. Turn on “Save successful production executions”',
+          }
+        : {}),
     };
   },
 };
@@ -62,20 +91,39 @@ export const n8n: Platform = {
 function live(w: Json): FlowFile {
   const active = w['activeVersion'] as Json | null | undefined;
   // The published version is what runs. A draft on top of it does nothing yet.
-  const file = active && Array.isArray(active['nodes']) ? { ...w, nodes: active['nodes'], connections: active['connections'] } : w;
+  const file =
+    active && Array.isArray(active['nodes'])
+      ? { ...w, nodes: active['nodes'], connections: active['connections'] }
+      : w;
   const version = String(w['activeVersionId'] ?? w['versionId']);
-  return { version, at: timeOf(active?.['createdAt'] ?? w['updatedAt']), file: strip({ ...file, versionId: version }) };
+  return {
+    version,
+    at: timeOf(active?.['createdAt'] ?? w['updatedAt']),
+    file: strip({ ...file, versionId: version }),
+  };
 }
 
 /** Pinned test data and static data can hold customers. They are dropped before anything is saved. */
 function strip(w: Json): Json {
-  const { pinData: _pin, staticData: _static, shared: _shared, activeVersion: _active, meta: _meta, ...rest } = w;
+  const {
+    pinData: _pin,
+    staticData: _static,
+    shared: _shared,
+    activeVersion: _active,
+    meta: _meta,
+    ...rest
+  } = w;
   return rest;
 }
 
 async function call(s: Settings, ask: Ask, path: string): Promise<Json> {
-  const base = need(s, 'url').replace(/\/+$/, '').replace(/\/api\/v1$/, '');
-  if (!/^https?:\/\//.test(base)) throw new Trouble('answer', 'The address has to start with http:// or https://');
-  const { body } = await readJson(ask, `${base}/api/v1${path}`, { headers: { 'X-N8N-API-KEY': need(s, 'key'), accept: 'application/json' } });
+  const base = need(s, 'url')
+    .replace(/\/+$/, '')
+    .replace(/\/api\/v1$/, '');
+  if (!/^https?:\/\//.test(base))
+    throw new Trouble('answer', 'The address has to start with http:// or https://');
+  const { body } = await readJson(ask, `${base}/api/v1${path}`, {
+    headers: { 'X-N8N-API-KEY': need(s, 'key'), accept: 'application/json' },
+  });
   return body as Json;
 }

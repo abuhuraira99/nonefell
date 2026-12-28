@@ -1,6 +1,6 @@
 import type { Arrival, Departure, Destination, FieldPair } from './types.ts';
 import { isBlank } from './cells.ts';
-import { sourceCell } from './observe.ts';
+import { arrivalCell, sourceCell } from './observe.ts';
 
 export interface Pairing {
   readonly record: string;
@@ -83,7 +83,7 @@ function indexArrivals(arrivals: readonly Arrival[], pairs: readonly FieldPair[]
   for (const pair of pairs) {
     const values = new Map<string, Arrival[]>();
     for (const a of arrivals) {
-      const cell = a.cells[pair.to];
+      const cell = arrivalCell(a.cells, pair);
       if (!isBlank(cell)) push(values, cell!.p, a);
     }
     index.set(pair, values);
@@ -103,7 +103,7 @@ function weigh(
   let score = -Math.log2(total + 1);
   for (const pair of pairs) {
     const from = sourceCell(d.cells, pair);
-    const to = a.cells[pair.to];
+    const to = arrivalCell(a.cells, pair);
     if (isBlank(from) || isBlank(to)) continue;
     const share = ((index.get(pair)?.get(from!.p)?.length ?? 0) + 1) / (total + 2);
     if (from!.p === to!.p) score += Math.log2(0.98 / share);

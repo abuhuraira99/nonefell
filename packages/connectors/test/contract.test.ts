@@ -1,7 +1,23 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { allEnds, polite, readCsv, Trouble, type Ask, type End, type SendAnswer } from '../src/index.ts';
+import {
+  allEnds,
+  polite,
+  readCsv,
+  Trouble,
+  type Ask,
+  type End,
+  type SendAnswer,
+} from '../src/index.ts';
 import type { Open } from '../src/ends/postgres.ts';
-import { airtableService, hubspotService, jsonService, postgresService, sheetsService, shopifyService, type StandIn } from './stand-ins.ts';
+import {
+  airtableService,
+  hubspotService,
+  jsonService,
+  postgresService,
+  sheetsService,
+  shopifyService,
+  type StandIn,
+} from './stand-ins.ts';
 
 const T0 = Date.UTC(2026, 11, 1);
 const MIN = 60_000;
@@ -62,23 +78,31 @@ describe.each(services)('%s keeps the contract', (id, make) => {
 
   it('names a refused key, a pause, a dead line and a sign-in page, and leaks nothing', async () => {
     if (id === 'postgres') {
-      const refused = await end.list({ ...s.settings, address: 'postgres://reader:wrong@db/x' }, ask, { since: 0 }).catch((e: unknown) => e as Trouble);
+      const refused = await end
+        .list({ ...s.settings, address: 'postgres://reader:wrong@db/x' }, ask, { since: 0 })
+        .catch((e: unknown) => e as Trouble);
       expect(refused).toMatchObject({ kind: 'login' });
       expect((refused as Trouble).message).not.toContain('wrong');
       return;
     }
     const answers: [Trouble['kind'], () => Promise<Response>][] = [
-      ['login', async () => new Response('{"message":"jane@example.com may not"}', { status: 401 })],
+      [
+        'login',
+        async () => new Response('{"message":"jane@example.com may not"}', { status: 401 }),
+      ],
       ['limit', async () => new Response('{}', { status: 429, headers: { 'retry-after': '7' } })],
       ['down', () => Promise.reject(new Error('ECONNRESET'))],
       ['login', async () => new Response('<!doctype html><html>Sign in</html>')],
     ];
     for (const [kind, answer] of answers) {
-      const t = await end.list(s.settings, { ...ask, fetch: answer }, { since: 0 }).catch((e: unknown) => e as Trouble);
+      const t = await end
+        .list(s.settings, { ...ask, fetch: answer }, { since: 0 })
+        .catch((e: unknown) => e as Trouble);
       expect(t).toBeInstanceOf(Trouble);
       // The token exchange for Sheets may already be answered from memory.
       expect((t as Trouble).kind).toBe(kind);
-      for (const secret of [...s.secrets, 'jane@']) expect((t as Trouble).message).not.toContain(secret);
+      for (const secret of [...s.secrets, 'jane@'])
+        expect((t as Trouble).message).not.toContain(secret);
       if (kind === 'limit') expect((t as Trouble).retryAt).toBe(ask.now() + 7_000);
     }
   });
@@ -101,7 +125,8 @@ describe.each(services)('%s keeps the contract', (id, make) => {
     const value = String(body[s.idField]);
     const request = { body, key: 'same-key', identity: { field: s.idField, value } };
     expect((await end.send!(s.settings, ask, request)).ok).toBe(true);
-    if (end.protection(s.settings).kind === 'native') expect((await end.send!(s.settings, ask, request)).ok).toBe(true);
+    if (end.protection(s.settings).kind === 'native')
+      expect((await end.send!(s.settings, ask, request)).ok).toBe(true);
     else expect(await end.find!(s.settings, ask, s.idField, value)).not.toBeNull();
     expect(await s.count(s.idField, value)).toBe(1);
   });
@@ -109,10 +134,27 @@ describe.each(services)('%s keeps the contract', (id, make) => {
   it('tells a clear no from an unknown', async () => {
     if (!s.writes || id === 'postgres') return;
     const request = { body: s.make(998), key: 'k', identity: null };
-    const passing = (answer: Response): typeof fetch => async (input, init) => (init?.method === 'GET' || init?.method === undefined || /oauth2|\/search/.test(String(input)) ? s.fetch(input, init) : answer);
-    const no = (await end.send!(s.settings, { ...ask, fetch: passing(new Response('{}', { status: 422 })) }, request)) as SendAnswer;
+    const passing =
+      (answer: Response): typeof fetch =>
+      async (input, init) =>
+        init?.method === 'GET' ||
+        init?.method === undefined ||
+        /oauth2|\/search/.test(String(input))
+          ? s.fetch(input, init)
+          : answer;
+    const no = (await end.send!(
+      s.settings,
+      { ...ask, fetch: passing(new Response('{}', { status: 422 })) },
+      request,
+    )) as SendAnswer;
     expect(no.ok).toBe(false);
-    await expect(end.send!(s.settings, { ...ask, fetch: passing(new Response('{}', { status: 502 })) }, request)).rejects.toBeInstanceOf(Trouble);
+    await expect(
+      end.send!(
+        s.settings,
+        { ...ask, fetch: passing(new Response('{}', { status: 502 })) },
+        request,
+      ),
+    ).rejects.toBeInstanceOf(Trouble);
   });
 });
 
@@ -126,7 +168,12 @@ describe('manners', () => {
       n += 1;
       return new Response('{}', n === 3 ? { status: 429, headers: { 'retry-after': '20' } } : {});
     }) as unknown as typeof fetch;
-    const f = polite(real, () => now, async (ms) => void (now += ms), { 'x.example': { gapMs: 500, perDay: 5 } });
+    const f = polite(
+      real,
+      () => now,
+      async (ms) => void (now += ms),
+      { 'x.example': { gapMs: 500, perDay: 5 } },
+    );
     await Promise.all([1, 2, 3, 4, 5].map(() => f('https://x.example/a')));
     expect(at.map((t) => t - at[0]!)).toEqual([0, 500, 1000, 21_000, 21_500]);
     await expect(f('https://x.example/a')).rejects.toThrow(/budget/);
@@ -137,7 +184,9 @@ describe('manners', () => {
 
 describe('tables from files', () => {
   it('reads quotes, line breaks, semicolons and a leading mark', () => {
-    expect(readCsv('\uFEFFOrder;Name;Note\r\n1;"Anna; B.";"line one\nline ""two"""\r\n\r\n2;Bo;\r\n')).toEqual([
+    expect(
+      readCsv('\uFEFFOrder;Name;Note\r\n1;"Anna; B.";"line one\nline ""two"""\r\n\r\n2;Bo;\r\n'),
+    ).toEqual([
       { Order: '1', Name: 'Anna; B.', Note: 'line one\nline "two"' },
       { Order: '2', Name: 'Bo', Note: '' },
     ]);

@@ -13,8 +13,12 @@ export class Db {
   private readonly known = new Map<string, StatementSync>();
   constructor(file: string, schema: readonly string[]) {
     this.raw = new DatabaseSync(file);
-    this.raw.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA secure_delete = ON;');
-    const at = Number((this.raw.prepare('PRAGMA user_version').get() as { user_version: number }).user_version);
+    this.raw.exec(
+      'PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA secure_delete = ON;',
+    );
+    const at = Number(
+      (this.raw.prepare('PRAGMA user_version').get() as { user_version: number }).user_version,
+    );
     schema.slice(at).forEach((step, i) => {
       this.write(() => {
         this.raw.exec(step);
@@ -79,6 +83,7 @@ const CLIENT: readonly string[] = [
    CREATE INDEX departures_at ON departures (flow, at);
    CREATE INDEX departures_open ON departures (flow, at) WHERE state IS NULL OR state IN ('on-way', 'late', 'missing', 'cant-tell');
    CREATE INDEX departures_bad ON departures (flow, state, at) WHERE state IN ('late', 'missing', 'doubled', 'changed', 'cant-tell');
+   CREATE TABLE record_keys (flow TEXT NOT NULL REFERENCES flows ON DELETE CASCADE, field TEXT NOT NULL, key TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY (flow, field, key, id)) WITHOUT ROWID;
    CREATE TABLE arrivals (flow TEXT NOT NULL REFERENCES flows ON DELETE CASCADE, end TEXT NOT NULL, id TEXT NOT NULL, key TEXT, at INTEGER NOT NULL, cells TEXT NOT NULL, gone_at INTEGER, record TEXT, PRIMARY KEY (flow, end, id)) WITHOUT ROWID;
    CREATE INDEX arrivals_key ON arrivals (flow, end, key);
    CREATE INDEX arrivals_free ON arrivals (flow, end, at) WHERE record IS NULL;
@@ -126,7 +131,13 @@ export class ClientStore {
     return this.vault.sendKey(this.id, this.salt, parts);
   }
   note(who: string, did: string, flow?: string): void {
-    this.db.run('INSERT INTO journal (at, who, did, flow) VALUES (?, ?, ?, ?)', Date.now(), who, did, flow ?? null);
+    this.db.run(
+      'INSERT INTO journal (at, who, did, flow) VALUES (?, ?, ?, ?)',
+      Date.now(),
+      who,
+      did,
+      flow ?? null,
+    );
   }
 }
 
@@ -147,13 +158,23 @@ export class Stores {
   }
   addClient(name: string, zone: string): string {
     const id = randomUUID();
-    this.desk.run('INSERT INTO clients (id, name, salt, zone, created) VALUES (?, ?, ?, ?, ?)', id, name, randomBytes(16).toString('hex'), zone, Date.now());
+    this.desk.run(
+      'INSERT INTO clients (id, name, salt, zone, created) VALUES (?, ?, ?, ?, ?)',
+      id,
+      name,
+      randomBytes(16).toString('hex'),
+      zone,
+      Date.now(),
+    );
     return id;
   }
   client(id: string): ClientStore {
     const known = this.open.get(id);
     if (known) return known;
-    const row = this.desk.one<{ salt: string; zone: string }>('SELECT salt, zone FROM clients WHERE id = ?', id);
+    const row = this.desk.one<{ salt: string; zone: string }>(
+      'SELECT salt, zone FROM clients WHERE id = ?',
+      id,
+    );
     if (!row) throw new Error('Not a client');
     const made = new ClientStore(id, row.salt, row.zone, this.file(id), this.vault);
     this.open.set(id, made);

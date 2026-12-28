@@ -16,7 +16,23 @@ const HOUR = 3_600_000;
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const formats = new Map<string, Intl.DateTimeFormat>();
 
+/** Clocks only change on a quarter of an hour, so one answer per quarter is enough. */
+const QUARTER = 900_000;
+const known = new Map<string, Map<number, number>>();
+
 export function hourOfWeek(at: number, zone: string): number {
+  let quarters = known.get(zone);
+  if (!quarters) known.set(zone, (quarters = new Map()));
+  const q = Math.floor(at / QUARTER);
+  const hit = quarters.get(q);
+  if (hit !== undefined) return hit;
+  if (quarters.size > 40_000) quarters.clear();
+  const value = askCalendar(q * QUARTER, zone);
+  quarters.set(q, value);
+  return value;
+}
+
+function askCalendar(at: number, zone: string): number {
   let format = formats.get(zone);
   if (!format) {
     format = new Intl.DateTimeFormat('en-GB', {

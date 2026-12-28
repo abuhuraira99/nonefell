@@ -9,6 +9,13 @@ export const sourceName = (pair: FieldPair): string =>
 export const sourceCell = (cells: Cells, pair: FieldPair): Cell | undefined =>
   cells[sourceName(pair)];
 
+/** "order/5012" and "5012" are the same ID. So the last part is taken on both sides. */
+export const arrivalName = (pair: FieldPair): string =>
+  pair.as === 'last-part' ? `${pair.to}~last-part` : pair.to;
+
+export const arrivalCell = (cells: Cells, pair: FieldPair): Cell | undefined =>
+  cells[arrivalName(pair)];
+
 export interface SeenRow {
   readonly id: string;
   readonly at: number;
@@ -46,7 +53,15 @@ export function arrival(
   print: Printer,
   keep?: ReadonlySet<string>,
 ): Arrival {
-  const cells = toCells(seen.row, print, keep);
-  const key = destination.identity ? cells[destination.identity.to]?.p : undefined;
+  const cells: Record<string, Cell> = { ...toCells(seen.row, print, keep) };
+  for (const pair of destination.identity
+    ? [destination.identity, ...destination.same]
+    : destination.same) {
+    if (pair.as !== 'last-part') continue;
+    const raw = flatten(seen.row)[pair.to];
+    const text = canonical(raw, 'last-part');
+    cells[arrivalName(pair)] = { k: kindOf(raw), p: text === '' ? '' : print(text) };
+  }
+  const key = destination.identity ? cells[arrivalName(destination.identity)]?.p : undefined;
   return { id: seen.id, end: destination.end, key: key || null, at: seen.at, cells };
 }

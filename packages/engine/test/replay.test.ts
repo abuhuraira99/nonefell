@@ -74,6 +74,12 @@ describe('one send', () => {
     expect(nextAct(left, look, 300, false)).toEqual({ act: 'wait', until: 5100 });
     expect(nextAct(left, look, 5200, false).act).toBe('look');
     expect(hear(left, look, { heard: 'cannot-look', why: 'closed' }, 5200).state).toBe('unsure');
+    // Not there, and it could still come. This place can't refuse a repeat, so nothing is sent again.
+    expect(hear(left, look, { heard: 'not-found' }, 5200).state).toBe('unsure');
+    expect(
+      hear({ ...left, by: 'native' }, { ...native, keepsKeyMs: 9e9 }, { heard: 'not-found' }, 5200)
+        .state,
+    ).toBe('planned');
   });
   it('stops trusting a key the other side has forgotten', () => {
     const left = leaving({ ...start, by: 'native' }, 0);

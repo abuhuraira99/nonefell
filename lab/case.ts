@@ -23,6 +23,8 @@ export interface LabCase {
   /** How records enter. "push" calls the webhook, "batch" sends several per call, "pull" lets the flow fetch them. */
   readonly feed: 'push' | 'batch' | 'pull';
   readonly batch?: number;
+  /** Smaller groups before the trouble starts, and all the time in the healthy twin. */
+  readonly calmBatch?: number;
   /** Makes order number i. `bad` is true for the ones that should be hit. */
   readonly order: (i: number, bad: boolean) => Json;
   /** Which orders of the second half are hit. */

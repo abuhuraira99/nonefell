@@ -12,8 +12,16 @@ import { startN8n, URL_, type Lab } from './n8n.ts';
 export interface Capture {
   readonly id: string;
   readonly twin: 'troubled' | 'healthy';
-  readonly orders: readonly { readonly id: string; readonly at: number; readonly row: Json; readonly hit: boolean; readonly early: boolean }[];
-  readonly ends: Readonly<Record<string, readonly { readonly id: string; readonly at: number; readonly row: Json }[]>>;
+  readonly orders: readonly {
+    readonly id: string;
+    readonly at: number;
+    readonly row: Json;
+    readonly hit: boolean;
+    readonly early: boolean;
+  }[];
+  readonly ends: Readonly<
+    Record<string, readonly { readonly id: string; readonly at: number; readonly row: Json }[]>
+  >;
   readonly executions: readonly N8nExecution[];
   readonly versions: readonly { readonly id: string; readonly at: number; readonly file: Json }[];
   readonly endedAt: number;
@@ -23,20 +31,26 @@ export const EARLY = 40;
 export const LATER = 60;
 const pause = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
-export async function capture(cases: readonly LabCase[], folder: string, only?: string): Promise<void> {
+export async function capture(
+  cases: readonly LabCase[],
+  folder: string,
+  only?: string,
+): Promise<void> {
   mkdirSync(folder, { recursive: true });
   const bench = new Bench();
   await bench.start();
   let lab = await startN8n();
   try {
     for (const c of cases) {
-      if (only && !c.id.includes(only)) continue;
+      if (only && !only.split(',').includes(c.id)) continue;
       for (const twin of ['troubled', 'healthy'] as const) {
         const started = Date.now();
         const restart = async (): Promise<Lab> => (lab = await startN8n());
         const result = await runCase(c, twin, bench, () => lab, restart);
         writeFileSync(join(folder, `${c.id}.${twin}.json`), JSON.stringify(result));
-        console.log(`${c.id.padEnd(22)} ${twin.padEnd(8)} ${String(result.executions.length).padStart(3)} runs, ${Math.round((Date.now() - started) / 1000)} s`);
+        console.log(
+          `${c.id.padEnd(22)} ${twin.padEnd(8)} ${String(result.executions.length).padStart(3)} runs, ${Math.round((Date.now() - started) / 1000)} s`,
+        );
       }
     }
   } finally {
@@ -45,36 +59,57 @@ export async function capture(cases: readonly LabCase[], folder: string, only?: 
   }
 }
 
-async function runCase(c: LabCase, twin: Capture['twin'], bench: Bench, lab: () => Lab, restart: () => Promise<Lab>): Promise<Capture> {
+async function runCase(
+  c: LabCase,
+  twin: Capture['twin'],
+  bench: Bench,
+  lab: () => Lab,
+  restart: () => Promise<Lab>,
+): Promise<Capture> {
   const troubled = twin === 'troubled';
   bench.reset();
   let late = false;
   if (c.service) bench.handler = (call, b) => c.service!(call, b, troubled && late);
   const path = `${c.id}-${twin}-${Date.now().toString(36)}`;
-  const file = (w: Json): Json => JSON.parse(JSON.stringify({ name: `${c.id} ${twin}`, ...w }).replaceAll('"PATH"', JSON.stringify(path))) as Json;
+  const file = (w: Json): Json =>
+    JSON.parse(
+      JSON.stringify({ name: `${c.id} ${twin}`, ...w }).replaceAll('"PATH"', JSON.stringify(path)),
+    ) as Json;
   const made = (await lab().api('/workflows', { method: 'POST', body: file(c.workflow) })) as Json;
   const id = String(made['id']);
   const versions: { id: string; at: number; file: Json }[] = [];
   const publish = async (): Promise<void> => {
     await lab().api(`/workflows/${id}/activate`, { method: 'POST', body: {} });
     const now = (await lab().api(`/workflows/${id}`)) as Json;
-    versions.push({ id: String(now['activeVersionId'] ?? now['versionId']), at: Date.now(), file: now });
+    versions.push({
+      id: String(now['activeVersionId'] ?? now['versionId']),
+      at: Date.now(),
+      file: now,
+    });
   };
   await publish();
   if (c.feed !== 'pull') await reachable(path);
 
   const orders: { id: string; at: number; row: Json; hit: boolean; early: boolean }[] = [];
   const send = async (from: number, to: number, down: boolean): Promise<void> => {
-    const size = c.feed === 'push' ? 1 : c.batch!;
+    const size =
+      c.feed === 'push' ? 1 : c.calmBatch && !(troubled && late) ? c.calmBatch : c.batch!;
     const groups: number[][] = [];
-    for (let i = from; i < to; i += size) groups.push(Array.from({ length: Math.min(size, to - i) }, (_, k) => i + k));
+    for (let i = from; i < to; i += size)
+      groups.push(Array.from({ length: Math.min(size, to - i) }, (_, k) => i + k));
     const width = c.feed === 'push' ? 3 : 1;
     for (let g = 0; g < groups.length; g += width) {
       await Promise.all(
         groups.slice(g, g + width).map(async (group) => {
           const rows = group.map((i) => {
-            const hit = troubled && i >= EARLY && c.hit(i);
-            const made_ = { id: `o${i}`, at: Date.now(), row: c.order(i, hit), hit, early: i < EARLY };
+            const hit = troubled && i >= middle && c.hit(i);
+            const made_ = {
+              id: `o${i}`,
+              at: Date.now(),
+              row: c.order(i, hit),
+              hit,
+              early: i < middle,
+            };
             orders.push(made_);
             return made_;
           });
@@ -86,7 +121,11 @@ async function runCase(c: LabCase, twin: Capture['twin'], bench: Bench, lab: () 
           const body = c.feed === 'push' ? rows[0]!.row : { orders: rows.map((r) => r.row) };
           const times = c.special === 'send-twice' && rows[0]!.hit ? 2 : 1;
           for (let t = 0; t < times; t += 1) {
-            await fetch(`${URL_}/webhook/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => undefined);
+            await fetch(`${URL_}/webhook/${path}`, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(body),
+            }).catch(() => undefined);
           }
         }),
       );
@@ -94,8 +133,9 @@ async function runCase(c: LabCase, twin: Capture['twin'], bench: Bench, lab: () 
     }
   };
 
-  const total = c.feed === 'pull' ? c.batch! * 12 : EARLY + LATER;
-  const middle = c.feed === 'pull' ? c.batch! * 6 : EARLY;
+  // Whole groups only, so that the place inside a group can be told from the number.
+  const middle = c.feed === 'push' ? EARLY : c.batch! * 7;
+  const total = middle + (c.feed === 'push' ? LATER : c.batch! * 8);
   await send(0, middle, false);
   await pause(2_500);
   late = true;
@@ -119,14 +159,18 @@ async function runCase(c: LabCase, twin: Capture['twin'], bench: Bench, lab: () 
   }
   await pause(4_000);
   const executions = await runsOf(lab(), id);
-  await lab().api(`/workflows/${id}/deactivate`, { method: 'POST', body: {} }).catch(() => null);
+  await lab()
+    .api(`/workflows/${id}/deactivate`, { method: 'POST', body: {} })
+    .catch(() => null);
   // n8n takes a moment to unpublish. Leaving one behind in the lab harms nothing.
-  await lab().api(`/workflows/${id}`, { method: 'DELETE' }).catch(() => null);
+  await lab()
+    .api(`/workflows/${id}`, { method: 'DELETE' })
+    .catch(() => null);
 
   return {
     id: c.id,
     twin,
-    orders: orders.map((o) => (c.feed === 'pull' ? { ...o, early: Number(o.id.slice(1)) < middle, hit: troubled && Number(o.id.slice(1)) >= middle && c.hit(Number(o.id.slice(1))) } : o)),
+    orders,
     ends: Object.fromEntries(c.ends.map((e) => [e.place, bench.rows(e.read ?? e.place)])),
     executions,
     versions,
@@ -150,7 +194,9 @@ async function runsOf(lab: Lab, id: string): Promise<N8nExecution[]> {
   const out: N8nExecution[] = [];
   let cursor = '';
   do {
-    const page = (await lab.api(`/executions?includeData=true&limit=100&workflowId=${id}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`)) as { data: N8nExecution[]; nextCursor: string | null };
+    const page = (await lab.api(
+      `/executions?includeData=true&limit=100&workflowId=${id}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
+    )) as { data: N8nExecution[]; nextCursor: string | null };
     out.push(...page.data);
     cursor = page.nextCursor ?? '';
   } while (cursor);

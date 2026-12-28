@@ -94,13 +94,11 @@ export function readMake(value: unknown): FlowMap {
 }
 
 function rules(groups: { a?: unknown; b?: unknown; o?: string }[][] | undefined): Rule[] {
-  return (groups ?? [])
-    .flat()
-    .map((r) => ({
-      left: String(r.a ?? ''),
-      op: (r.o ?? 'exist').split(':').pop()!,
-      right: String(r.b ?? ''),
-    }));
+  return (groups ?? []).flat().map((r) => ({
+    left: String(r.a ?? ''),
+    op: (r.o ?? 'exist').split(':').pop()!,
+    right: String(r.b ?? ''),
+  }));
 }
 
 function toStep(m: MakeModule, first: boolean): Step {
@@ -139,6 +137,7 @@ function toStep(m: MakeModule, first: boolean): Step {
 }
 
 function kindOf(app: string, action: string, first: boolean, m: MakeModule): StepKind {
+  const plain = action.replace(/^Action/, '');
   const a = action.toLowerCase();
   if (m.routes || a === 'basicrouter') return 'switch';
   if (app === 'gateway' && a.includes('respond')) return 'respond';
@@ -156,8 +155,8 @@ function kindOf(app: string, action: string, first: boolean, m: MakeModule): Ste
     return a.includes('aggregator') ? 'gather' : a === 'functionsleep' ? 'wait' : 'shape';
   if (app === 'http') return 'call';
   if (app === 'json') return 'shape';
-  if (/^(?:send|create(?:a)?message|sendan?email)/i.test(action) || app === 'email') return 'send';
-  if (READ.test(action)) return 'read';
+  if (/^(?:send|create(?:a)?message)/i.test(plain) || app === 'email') return 'send';
+  if (READ.test(plain)) return 'read';
   return 'write';
 }
 

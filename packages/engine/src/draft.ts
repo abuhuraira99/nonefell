@@ -29,8 +29,11 @@ export interface Evidence {
 
 export interface Question {
   readonly words: string;
-  readonly condition: Condition;
   readonly records: number;
+  /** Yes: these are left out of the promise. */
+  readonly condition?: Condition;
+  /** Yes: this field has to be filled in from now on. */
+  readonly fill?: { readonly end: string; readonly field: string };
 }
 
 export interface Draft {
@@ -49,10 +52,13 @@ export interface DraftInput {
   readonly print: Printer;
 }
 
+const MIN = 60_000;
 const TRANSFORMS: readonly Transform[] = ['same', 'cents', 'last-part'];
 const STEPS_MIN = [1, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 720, 1440, 2880];
 const NOT_ID =
   /(?:^|\.)(?:created|updated|processed|date|time|timestamp|status|state|currency|country|quantity|qty|count|total|amount|price|name|first_?name|last_?name|test|url)(?:_?at)?$/i;
+
+const onRight = (as: Transform | undefined): Transform => (as === 'last-part' ? as : 'same');
 
 type Flat = { at: number; f: Record<string, unknown> };
 
@@ -62,9 +68,15 @@ export function draftPromise(input: DraftInput): Draft {
   const to: Destination[] = [];
   const lags: number[] = [];
   const landedPer: Set<number>[] = [];
+  const gaps: Question[] = [];
 
+  const first = Math.min(...source.map((r) => r.at));
+  const last = Math.max(...source.map((r) => r.at));
   for (const end of input.ends) {
-    const rows: Flat[] = end.rows.map((r) => ({ at: r.at, f: flatten(r.row) }));
+    const all: Flat[] = end.rows.map((r) => ({ at: r.at, f: flatten(r.row) }));
+    // Rows from before or long after the records that were read can't be matched to anything.
+    const inside = all.filter((r) => r.at >= first - MIN && r.at <= last + MIN);
+    const rows = inside.length >= 3 ? inside : all;
     const id = findIdentity(source, rows);
     if (id) {
       evidence.push({
@@ -119,6 +131,13 @@ export function draftPromise(input: DraftInput): Draft {
         confidence: wilsonLow(rows.length, rows.length),
         words: `“${f}” was never empty in ${rows.length} ${end.noun.many}`,
       });
+    for (const [name, n] of nearlyFilled(rows)) {
+      gaps.push({
+        records: n,
+        words: `“${name}” was empty in ${n} of ${rows.length} ${end.noun.many}. Should it always be filled in?`,
+        fill: { end: end.end, field: name },
+      });
+    }
     to.push({
       end: end.end,
       noun: end.noun,
@@ -143,6 +162,7 @@ export function draftPromise(input: DraftInput): Draft {
 
   const everywhere = source.map((_, i) => landedPer.length > 0 && landedPer.every((s) => s.has(i)));
   const { when, questions } = findConditions(source, everywhere, input);
+  questions.push(...gaps);
   for (const c of when)
     evidence.push({
       part: 'when',
@@ -201,10 +221,12 @@ function findIdentity(
         const known = countBy(left.map((v) => canonical(v, as)));
         const unique = known.size / left.length;
         if (unique < 0.9) continue;
-        const hits = right.filter((v) => known.has(canonical(v))).length;
+        const hits = right.filter((v) => known.has(canonical(v, onRight(as)))).length;
         if (hits < 3 || hits / right.length < 0.6) continue;
+        const repeated = 1 - new Set(right.map((v) => canonical(v))).size / right.length;
         const penalty =
-          (NOT_ID.test(from.name) || NOT_ID.test(to) ? 0.25 : 0) +
+          repeated * 0.15 +
+          (NOT_ID.test(from.name) || NOT_ID.test(to) ? 0.6 : 0) +
           (as === 'same' ? 0 : 0.05) +
           (/mail|phone/i.test(from.name) ? 0.15 : 0);
         const bonus =
@@ -240,7 +262,7 @@ function pairUp(source: readonly Flat[], rows: readonly Flat[], id: FieldPair): 
     if (key && !where.has(key)) where.set(key, i);
   });
   return rows.flatMap((r, row) => {
-    const i = where.get(canonical(r.f[id.to]));
+    const i = where.get(canonical(r.f[id.to], onRight(id.as)));
     return i === undefined ? [] : [{ source: i, row }];
   });
 }
@@ -307,7 +329,7 @@ function samePairs(
           of += 1;
           const c = canonical(x, as);
           values.add(c);
-          if (c !== '' && c === canonical(y)) hits += 1;
+          if (c !== '' && c === canonical(y, onRight(as))) hits += 1;
         }
         if (of < Math.max(5, pairs.length * 0.5) || hits / of < 0.9) continue;
         // A constant agrees with every other constant. That proves nothing.
@@ -355,6 +377,18 @@ function alwaysFilled(rows: readonly Flat[]): string[] {
     if (/^(?:id|row_number|_id|created_?at|createdTime)$/i.test(name)) return false;
     return rows.every((r) => !['empty', 'junk', 'literal'].includes(kindOf(r.f[name])));
   });
+}
+
+/** Fields that are empty now and then: an optional field, or a fault that is already there. */
+function nearlyFilled(rows: readonly Flat[]): [string, number][] {
+  if (rows.length < 20) return [];
+  return columns(rows)
+    .map((name): [string, number] => [
+      name,
+      rows.filter((r) => kindOf(r.f[name]) === 'empty').length,
+    ])
+    .filter(([, n]) => n > 0 && n <= rows.length * 0.15)
+    .slice(0, 3);
 }
 
 /**

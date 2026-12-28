@@ -13,7 +13,16 @@ async function start(town: Town): Promise<Desk> {
   return d;
 }
 interface FlowView {
-  incidents: { id: string; headline: string; because: string; records: number; closed: number | null; how_closed: string | null; kind: string; step: string }[];
+  incidents: {
+    id: string;
+    headline: string;
+    because: string;
+    records: number;
+    closed: number | null;
+    how_closed: string | null;
+    kind: string;
+    step: string;
+  }[];
   seeing: { view: string; words: string };
   stream: { total: number; each: [string, number, string, number][] };
 }
@@ -40,15 +49,29 @@ describe('from connecting to confirmed', () => {
 
     // The rehearsal shows what would leave, and nothing leaves.
     const before = town.calls.filter((x) => x.method === 'POST').length;
-    const rehearsal = (await desk.ask<{ rehearsals: { steps: { do: string; body?: Json; after?: string; why?: string }[] }[]; proof: { rebuilt: number; tried: number }[] }>('POST', `${c}/rehearse`, { records: lost.slice(0, 1) })).body;
+    const rehearsal = (
+      await desk.ask<{
+        rehearsals: { steps: { do: string; body?: Json; after?: string; why?: string }[] }[];
+        proof: { rebuilt: number; tried: number }[];
+      }>('POST', `${c}/rehearse`, { records: lost.slice(0, 1) })
+    ).body;
     expect(rehearsal.rehearsals[0]!.steps.map((s) => s.do)).toEqual(['send', 'send', 'send']);
-    expect(rehearsal.rehearsals[0]!.steps[0]!.body).toMatchObject({ order: expect.stringMatching(/^#\d+$/) as string });
+    expect(rehearsal.rehearsals[0]!.steps[0]!.body).toMatchObject({
+      order: expect.stringMatching(/^#\d+$/) as string,
+    });
     expect(rehearsal.proof.every((p) => p.rebuilt === p.tried && p.tried >= 5)).toBe(true);
     expect(town.calls.filter((x) => x.method === 'POST')).toHaveLength(before);
 
-    const { replay } = (await desk.ask<{ replay: string }>('POST', `${c}/approve`, { records: lost, incident: incident!.id })).body;
+    const { replay } = (
+      await desk.ask<{ replay: string }>('POST', `${c}/approve`, {
+        records: lost,
+        incident: incident!.id,
+      })
+    ).body;
     await Promise.all(desk.running.jobs);
-    const done = (await desk.ask<{ state: string; sends: { state: string }[] }>('GET', `${c}/replay/${replay}`)).body;
+    const done = (
+      await desk.ask<{ state: string; sends: { state: string }[] }>('GET', `${c}/replay/${replay}`)
+    ).body;
     if (done.state !== 'done') console.log(JSON.stringify(done, null, 1).slice(0, 1500));
     expect(done.state).toBe('done');
     expect(done.sends).toHaveLength(21);
@@ -60,16 +83,28 @@ describe('from connecting to confirmed', () => {
       expect(new Set(numbers).size).toBe(200);
     }
     // Approving the same again sends nothing.
-    const again = (await desk.ask<{ replay: string }>('POST', `${c}/approve`, { records: lost, incident: incident!.id })).body;
+    const again = (
+      await desk.ask<{ replay: string }>('POST', `${c}/approve`, {
+        records: lost,
+        incident: incident!.id,
+      })
+    ).body;
     await Promise.all(desk.running.jobs);
-    expect((await desk.ask<{ state: string }>('GET', `${c}/replay/${again.replay}`)).body.state).toBe('nothing');
+    expect(
+      (await desk.ask<{ state: string }>('GET', `${c}/replay/${again.replay}`)).body.state,
+    ).toBe('nothing');
     expect(town.week.ends.mail).toHaveLength(200);
 
     town.clock.now = NOW + 5 * 60_000;
     await desk.running.round();
     const healed = (await desk.ask<FlowView>('GET', c)).body.incidents[0]!;
     expect(healed.how_closed).toBe('put back');
-    const report = (await desk.ask<{ totals: Json; losses: { value: unknown }[] }>('GET', `api/c/${at.client}/report/2026-12`)).body;
+    const report = (
+      await desk.ask<{ totals: Json; losses: { value: unknown }[] }>(
+        'GET',
+        `api/c/${at.client}/report/2026-12`,
+      )
+    ).body;
     expect(report.totals).toMatchObject({ lost: 7, putBack: 7, open: 0, followed: 200 });
     expect(report.losses[0]!.value).toBeNull();
   });
@@ -80,8 +115,18 @@ describe('from connecting to confirmed', () => {
     await desk.running.round();
     const c = `api/c/${at.client}/flows/${at.flow}`;
     const lost = desk.town.week.answer.lost;
-    const r = (await desk.ask<{ rehearsals: { steps: { do: string; why: string }[] }[] }>('POST', `${c}/rehearse`, { records: lost })).body;
-    expect(r.rehearsals.flatMap((x) => x.steps).every((s) => s.do === 'refuse' && /only read/.test(s.why))).toBe(true);
+    const r = (
+      await desk.ask<{ rehearsals: { steps: { do: string; why: string }[] }[] }>(
+        'POST',
+        `${c}/rehearse`,
+        { records: lost },
+      )
+    ).body;
+    expect(
+      r.rehearsals
+        .flatMap((x) => x.steps)
+        .every((s) => s.do === 'refuse' && /only read/.test(s.why)),
+    ).toBe(true);
     await desk.ask('POST', `${c}/approve`, { records: lost });
     await Promise.all(desk.running.jobs);
     expect(desk.town.calls.filter((x) => x.method === 'POST')).toHaveLength(0);
@@ -92,11 +137,21 @@ describe('from connecting to confirmed', () => {
     desk = await start(town);
     const at = await connectAll(desk, { write: true });
     await desk.running.round();
-    town.mood = (url, init) => (url.host === 'ledger.example' && init.method === 'POST' ? new Response('{}', { status: 422 }) : undefined);
+    town.mood = (url, init) =>
+      url.host === 'ledger.example' && init.method === 'POST'
+        ? new Response('{}', { status: 422 })
+        : undefined;
     const c = `api/c/${at.client}/flows/${at.flow}`;
-    const { replay } = (await desk.ask<{ replay: string }>('POST', `${c}/approve`, { records: town.week.answer.lost })).body;
+    const { replay } = (
+      await desk.ask<{ replay: string }>('POST', `${c}/approve`, { records: town.week.answer.lost })
+    ).body;
     await Promise.all(desk.running.jobs);
-    const r = (await desk.ask<{ state: string; note: string; sends: { state: string }[] }>('GET', `${c}/replay/${replay}`)).body;
+    const r = (
+      await desk.ask<{ state: string; note: string; sends: { state: string }[] }>(
+        'GET',
+        `${c}/replay/${replay}`,
+      )
+    ).body;
     expect(r.state).toBe('stopped');
     expect(r.sends.filter((s) => s.state === 'failed')).toHaveLength(1);
     expect(r.sends.filter((s) => s.state === 'refused')).toHaveLength(20);
@@ -116,23 +171,32 @@ describe('what it keeps', () => {
       expect(at.keepable).toContain('country');
       expect(at.keepable.join()).not.toMatch(/mail|name/);
       await desk.running.round();
-      await desk.ask('POST', `api/c/${at.client}/flows/${at.flow}/approve`, { records: town.week.answer.lost });
+      await desk.ask('POST', `api/c/${at.client}/flows/${at.flow}/approve`, {
+        records: town.week.answer.lost,
+      });
       await Promise.all(desk.running.jobs);
       town.mood = () => 'drop-before';
       await desk.running.round();
-      for (const store of [desk.running.stores.client(at.client).db, desk.running.stores.desk]) store.raw.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+      for (const store of [desk.running.stores.client(at.client).db, desk.running.stores.desk])
+        store.raw.exec('PRAGMA wal_checkpoint(TRUNCATE)');
     } finally {
       console.error = real;
     }
-    const files = readdirSync(desk.folder, { recursive: true }).map(String).filter((f) => f.includes('.db'));
+    const files = readdirSync(desk.folder, { recursive: true })
+      .map(String)
+      .filter((f) => f.includes('.db'));
     const bytes = `${files.map((f) => readFileSync(join(desk.folder, f)).toString('latin1')).join('\n')}\n${errors.join('\n')}`;
     expect(bytes.length).toBeGreaterThan(100_000);
     const people = town.week.orders.flatMap((o) => {
-      const { customer, number } = o.row as { customer: { name: string; email: string }; number: string };
+      const { customer, number } = o.row as {
+        customer: { name: string; email: string };
+        number: string;
+      };
       return [customer.email, customer.name, number];
     });
     expect(people.filter((x) => bytes.includes(Buffer.from(x).toString('latin1')))).toEqual([]);
-    for (const secret of ['read-orders', 'write-mail', 'n8n-secret-key', OWNER.password]) expect(bytes).not.toContain(secret);
+    for (const secret of ['read-orders', 'write-mail', 'n8n-secret-key', OWNER.password])
+      expect(bytes).not.toContain(secret);
     expect(bytes).toContain('"v":"GB"');
   });
 
@@ -140,8 +204,12 @@ describe('what it keeps', () => {
     desk = await start(new Town('new-form'));
     const at = await connectAll(desk);
     await desk.running.round();
-    expect((await desk.ask('DELETE', `api/clients/${at.client}`, { name: 'wrong' })).status).toBe(400);
-    expect((await desk.ask('DELETE', `api/clients/${at.client}`, { name: 'Fern & Tallow' })).status).toBe(200);
+    expect((await desk.ask('DELETE', `api/clients/${at.client}`, { name: 'wrong' })).status).toBe(
+      400,
+    );
+    expect(
+      (await desk.ask('DELETE', `api/clients/${at.client}`, { name: 'Fern & Tallow' })).status,
+    ).toBe(200);
     expect(readdirSync(join(desk.folder, 'clients'))).toEqual([]);
     expect((await desk.ask('GET', `api/c/${at.client}`)).status).toBe(404);
   });
@@ -154,7 +222,8 @@ describe('not being able to see', () => {
     const at = await connectAll(desk);
     await desk.running.round();
     const c = `api/c/${at.client}/flows/${at.flow}`;
-    town.mood = (url) => (url.host === 'sheet.example' ? new Response('{}', { status: 401 }) : undefined);
+    town.mood = (url) =>
+      url.host === 'sheet.example' ? new Response('{}', { status: 401 }) : undefined;
     for (let i = 1; i <= 30; i += 1) {
       town.clock.now = NOW + i * 60_000;
       if (i < 5) town.order(town.clock.now - 1_000);

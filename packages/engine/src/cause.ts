@@ -626,19 +626,23 @@ function noRun(
           evidence: ['The step that reads the records was turned away'],
         },
       ];
-    const most = Math.max(0, ...reads.map((r) => r.n));
-    const capped = during.filter((r) => r.n === most).length;
-    const limit = Number(reader.params['limit'] ?? NaN);
-    const cap = most === limit || (most >= 10 && (most % 10 === 0 || most % 25 === 0));
-    if (capped > 0 && cap)
+    const full = during.filter((r) => r.n > 0).map((r) => r.n);
+    const most = Math.max(0, ...full);
+    const often = full.filter((n) => n === most).length;
+    const declared = pageSize(reader);
+    const round = most >= 5 && most % 5 === 0;
+    if (most > 1 && (most === declared || (round && often >= 2 && often >= full.length * 0.5))) {
       return [
         {
           step: reader.id,
           code: 'first-page-only',
-          certainty: most === limit || capped > 1 ? 'sure' : 'likely',
-          evidence: [`It read exactly ${most} records and stopped`],
+          certainty: most === declared || often > 2 ? 'sure' : 'likely',
+          evidence: [
+            `It read exactly ${most} records ${often === 1 ? 'once' : `${often} times`} and stopped there`,
+          ],
         },
       ];
+    }
     const typical = median(before.map((r) => r.n));
     const nowTypical = median(during.map((r) => r.n));
     if (before.length >= 3 && typical >= 3 && during.length > 0 && nowTypical < typical * 0.6) {
@@ -732,6 +736,17 @@ function readerStep(graph: Graph | undefined): Step | undefined {
       ) &&
       /schedule|manual|cron|interval/i.test(graph.starts[0]?.type ?? ''),
   );
+}
+
+/** The page size a step asks for, in its settings or in its address. */
+function pageSize(step: Step): number | undefined {
+  const own = Number(step.params['limit'] ?? NaN);
+  if (own > 0) return own;
+  const asked =
+    /[?&"](?:limit|per_page|page_size|pageSize|maxResults|first)\"?[=:,]\W*(?:\"value\":\")?(\d+)/.exec(
+      JSON.stringify(step.params),
+    );
+  return asked ? Number(asked[1]) : undefined;
 }
 
 function median(list: readonly number[]): number {

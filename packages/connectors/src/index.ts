@@ -17,5 +17,11 @@ export { readCsv } from './ends/table-file.ts';
 export type { Database, Open } from './ends/postgres.ts';
 export { readRun, type N8nExecution } from './n8n/run.ts';
 
-export const allEnds = (open: Open): ReadonlyMap<string, End> => new Map([jsonApi, googleSheets, hubspot, shopify, airtable, postgres(open), handedOver].map((e) => [e.id, e]));
+export const allEnds = (open: Open): ReadonlyMap<string, End> =>
+  new Map(
+    [jsonApi, googleSheets, hubspot, shopify, airtable, postgres(open), handedOver].map((e) => [
+      e.id,
+      e,
+    ]),
+  );
 export const PLATFORMS: ReadonlyMap<string, Platform> = new Map([n8n, make].map((p) => [p.id, p]));

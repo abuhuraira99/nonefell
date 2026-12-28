@@ -48,7 +48,11 @@ export class Bench {
   }
 
   store(place: string, row: unknown, at = Date.now()): Stored {
-    const made = { id: `${place}-${(this.n += 1)}`, at, row: (row !== null && typeof row === 'object' ? row : {}) as Json };
+    const made = {
+      id: `${place}-${(this.n += 1)}`,
+      at,
+      row: (row !== null && typeof row === 'object' ? row : {}) as Json,
+    };
     this.rows(place).push(made);
     return made;
   }
@@ -66,7 +70,13 @@ export class Bench {
         } catch {
           body = { raw: text };
         }
-        const call: Call = { method: req.method ?? 'GET', path: url.pathname.slice(1), query: url.searchParams, body, at: Date.now() };
+        const call: Call = {
+          method: req.method ?? 'GET',
+          path: url.pathname.slice(1),
+          query: url.searchParams,
+          body,
+          at: Date.now(),
+        };
         this.calls += 1;
         const reply = this.handler?.(call, this) ?? this.usual(call);
         const send = (): void => {
@@ -81,8 +91,11 @@ export class Bench {
   }
 
   usual(call: Call): Reply {
-    if (call.method === 'POST') return { body: { ok: true, id: this.store(call.path, call.body).id } };
-    const found = this.rows(call.path).filter((r) => [...call.query].every(([k, v]) => String(r.row[k]) === v));
+    if (call.method === 'POST')
+      return { body: { ok: true, id: this.store(call.path, call.body).id } };
+    const found = this.rows(call.path).filter((r) =>
+      [...call.query].every(([k, v]) => String(r.row[k]) === v),
+    );
     return { body: found.map((r) => ({ id: r.id, ...r.row })) };
   }
 

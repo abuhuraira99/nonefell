@@ -1,4 +1,13 @@
-import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  createHmac,
+  hkdfSync,
+  randomBytes,
+  scrypt,
+  timingSafeEqual,
+} from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { Printer } from '@nonefell/engine';
@@ -38,7 +47,11 @@ export class Vault {
 
   unlock<T>(client: string, salt: string, text: string): T {
     const raw = Buffer.from(text, 'base64');
-    const d = createDecipheriv('aes-256-gcm', this.derive(client, salt, 'secrets'), raw.subarray(0, 12));
+    const d = createDecipheriv(
+      'aes-256-gcm',
+      this.derive(client, salt, 'secrets'),
+      raw.subarray(0, 12),
+    );
     d.setAAD(Buffer.from(client));
     d.setAuthTag(raw.subarray(12, 28));
     return JSON.parse(Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8')) as T;
@@ -60,12 +73,18 @@ export class Vault {
 
   /** A stable key for one send. It says nothing about the record. */
   sendKey(client: string, salt: string, parts: readonly string[]): string {
-    return `nf-${createHmac('sha256', this.derive(client, salt, 'sends')).update(parts.join('\u0000')).digest('hex').slice(0, 40)}`;
+    return `nf-${createHmac('sha256', this.derive(client, salt, 'sends'))
+      .update(parts.join('\u0000'))
+      .digest('hex')
+      .slice(0, 40)}`;
   }
 }
 
 const COST = { N: 2 ** 16, r: 8, p: 1, maxmem: 128 * 1024 * 1024 };
-const stretch = (password: string, salt: Buffer): Promise<Buffer> => new Promise((ok, no) => scrypt(password.normalize('NFKC'), salt, 32, COST, (e, k) => (e ? no(e) : ok(k))));
+const stretch = (password: string, salt: Buffer): Promise<Buffer> =>
+  new Promise((ok, no) =>
+    scrypt(password.normalize('NFKC'), salt, 32, COST, (e, k) => (e ? no(e) : ok(k))),
+  );
 
 export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16);
@@ -73,11 +92,19 @@ export async function hashPassword(password: string): Promise<string> {
 }
 
 /** Takes as long for an unknown person as for a wrong password. */
-export async function checkPassword(password: string, stored: string | undefined): Promise<boolean> {
-  const [salt, hash] = (stored ?? `${'A'.repeat(22)}==.${'A'.repeat(43)}=`).split('.') as [string, string];
+export async function checkPassword(
+  password: string,
+  stored: string | undefined,
+): Promise<boolean> {
+  const [salt, hash] = (stored ?? `${'A'.repeat(22)}==.${'A'.repeat(43)}=`).split('.') as [
+    string,
+    string,
+  ];
   const made = await stretch(password, Buffer.from(salt, 'base64'));
   const want = Buffer.from(hash, 'base64');
-  return timingSafeEqual(made, want.length === 32 ? want : Buffer.alloc(32)) && stored !== undefined;
+  return (
+    timingSafeEqual(made, want.length === 32 ? want : Buffer.alloc(32)) && stored !== undefined
+  );
 }
 
 export const newToken = (): string => randomBytes(24).toString('base64url');

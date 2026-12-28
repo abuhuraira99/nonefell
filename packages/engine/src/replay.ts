@@ -173,10 +173,18 @@ export function hear(s: Send, protection: Protection, h: Heard, now: number): Se
         return tooLong(s, protection, now)
           ? { ...s, state: 'unsure', note: 'It said yes, and nothing can be found there' }
           : s;
-      // An unanswered attempt that never showed up in the time it needs.
-      return s.attempts >= MAX_ATTEMPTS
-        ? { ...s, state: 'failed', note: 'No answer after several tries' }
-        : { ...s, state: 'planned' };
+      // An unanswered attempt that hasn't shown up. With a key the other side still remembers,
+      // a second try is harmless. Anywhere else it could make two, so a person decides.
+      if (protection.kind === 'native' && now - (s.leftAt ?? now) < protection.keepsKeyMs) {
+        return s.attempts >= MAX_ATTEMPTS
+          ? { ...s, state: 'unsure', note: 'No answer after several tries' }
+          : { ...s, state: 'planned' };
+      }
+      return {
+        ...s,
+        state: 'unsure',
+        note: 'The line went dead while sending. It isn’t there yet and could still appear',
+      };
     case 'accepted':
       return { ...s, state: 'sent' };
     case 'rejected':

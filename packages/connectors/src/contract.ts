@@ -54,7 +54,11 @@ export interface End {
   readonly readOnly: string;
   /** Usual delay before a new row can be read back. */
   readonly settleMs: number;
-  list(settings: Settings, ask: Ask, from: { readonly since: number; readonly cursor?: string }): Promise<Page>;
+  list(
+    settings: Settings,
+    ask: Ask,
+    from: { readonly since: number; readonly cursor?: string },
+  ): Promise<Page>;
   readonly protection: (settings: Settings) => Protection;
   /** Null: it isn't there. Throws when it can't be looked up. */
   find?(settings: Settings, ask: Ask, field: string, value: string): Promise<SeenRow | null>;
@@ -80,26 +84,45 @@ export const need = (s: Settings, name: string): string => {
 };
 
 /** Reads JSON and turns every kind of failure into a Trouble. */
-export async function readJson(ask: Ask, url: string, init: RequestInit = {}): Promise<{ body: unknown; headers: Headers }> {
+export async function readJson(
+  ask: Ask,
+  url: string,
+  init: RequestInit = {},
+): Promise<{ body: unknown; headers: Headers }> {
   let r: Response;
   try {
     r = await ask.fetch(url, { ...init, redirect: 'follow', signal: AbortSignal.timeout(30_000) });
   } catch {
     throw new Trouble('down', `No answer from ${hostOf(url)}`);
   }
-  if (r.status === 401 || r.status === 403) throw new Trouble('login', `${hostOf(url)} turned Nonefell away (${r.status}). The key has expired or lacks the right to read`);
+  if (r.status === 401 || r.status === 403)
+    throw new Trouble(
+      'login',
+      `${hostOf(url)} turned Nonefell away (${r.status}). The key has expired or lacks the right to read`,
+    );
   if (r.status === 429) {
     const wait = Number(r.headers.get('retry-after') ?? NaN);
-    throw new Trouble('limit', `${hostOf(url)} asked to slow down`, ask.now() + (Number.isFinite(wait) ? wait * 1000 : 30_000));
+    throw new Trouble(
+      'limit',
+      `${hostOf(url)} asked to slow down`,
+      ask.now() + (Number.isFinite(wait) ? wait * 1000 : 30_000),
+    );
   }
-  if (r.status === 404 || r.status === 410) throw new Trouble('gone', `${hostOf(url)} has nothing at this address (${r.status})`);
-  if (!r.ok) throw new Trouble(r.status >= 500 ? 'down' : 'answer', `${hostOf(url)} answered ${r.status}`);
+  if (r.status === 404 || r.status === 410)
+    throw new Trouble('gone', `${hostOf(url)} has nothing at this address (${r.status})`);
+  if (!r.ok)
+    throw new Trouble(r.status >= 500 ? 'down' : 'answer', `${hostOf(url)} answered ${r.status}`);
   const text = await r.text();
   try {
     return { body: text ? JSON.parse(text) : {}, headers: r.headers };
   } catch {
     const page = /<html/i.test(text);
-    throw new Trouble(page ? 'login' : 'answer', page ? `${hostOf(url)} answered with a web page instead of data. This is often a sign-in page` : `${hostOf(url)} didn't answer with JSON`);
+    throw new Trouble(
+      page ? 'login' : 'answer',
+      page
+        ? `${hostOf(url)} answered with a web page instead of data. This is often a sign-in page`
+        : `${hostOf(url)} didn't answer with JSON`,
+    );
   }
 }
 
@@ -111,12 +134,20 @@ export function hostOf(url: string): string {
   }
 }
 
-export const bearer = (key: string): Record<string, string> => ({ authorization: `Bearer ${key}`, 'content-type': 'application/json' });
+export const bearer = (key: string): Record<string, string> => ({
+  authorization: `Bearer ${key}`,
+  'content-type': 'application/json',
+});
 
 /** Reads "a.b.0.c". */
 export function dig(value: unknown, path: string): unknown {
   if (path === '') return value;
-  return path.split('.').reduce<unknown>((v, k) => (v !== null && typeof v === 'object' ? (v as Json)[k] : undefined), value);
+  return path
+    .split('.')
+    .reduce<unknown>(
+      (v, k) => (v !== null && typeof v === 'object' ? (v as Json)[k] : undefined),
+      value,
+    );
 }
 
 export function timeOf(raw: unknown): number {

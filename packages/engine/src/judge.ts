@@ -12,7 +12,7 @@ import type {
   Sight,
 } from './types.ts';
 import { isBlank } from './cells.ts';
-import { sourceCell } from './observe.ts';
+import { arrivalCell, sourceCell } from './observe.ts';
 
 /** Two clocks are never equal. A difference this small is not a delay. */
 export const CLOCK_SLACK = 5_000;
@@ -132,7 +132,8 @@ function judgeLeg(input: JudgeInput, destination: Destination): Leg {
       ...(emptyFields.length > 0 ? { emptyFields } : {}),
     };
   }
-  if (at > deadline && input.putBack) return { ...base, ...timed, state: 'landed', why: 'Put back' };
+  if (at > deadline && input.putBack)
+    return { ...base, ...timed, state: 'landed', why: 'Put back' };
   if (at > deadline) return { ...base, ...timed, state: 'late' };
   return { ...base, ...timed, state: 'landed' };
 }
@@ -162,11 +163,11 @@ export function compareCells(
 function compare(d: Departure, a: Arrival, destination: Destination): FieldChange[] {
   const out: FieldChange[] = [];
   for (const pair of destination.same) {
-    const how = compareCells(sourceCell(d.cells, pair), a.cells[pair.to]);
+    const how = compareCells(sourceCell(d.cells, pair), arrivalCell(a.cells, pair));
     if (!how) continue;
     const newer = d.again?.some((cells) => {
       const cell = sourceCell(cells, pair);
-      return !isBlank(cell) && !compareCells(cell, a.cells[pair.to]);
+      return !isBlank(cell) && !compareCells(cell, arrivalCell(a.cells, pair));
     });
     if (!newer) out.push({ from: pair.from, to: pair.to, how });
   }

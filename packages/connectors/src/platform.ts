@@ -33,5 +33,13 @@ export interface Platform {
   readonly readOnly: string;
   flows(settings: Settings, ask: Ask): Promise<FlowInfo[]>;
   file(settings: Settings, ask: Ask, id: string): Promise<FlowFile>;
-  runs(settings: Settings, ask: Ask, id: string, from: { readonly since: number; readonly cursor?: string }, print: Printer, keep: ReadonlySet<string>, mapOf: (version: string | undefined) => FlowMap | undefined): Promise<RunPage>;
+  runs(
+    settings: Settings,
+    ask: Ask,
+    id: string,
+    from: { readonly since: number; readonly cursor?: string },
+    print: Printer,
+    keep: ReadonlySet<string>,
+    mapOf: (version: string | undefined) => FlowMap | undefined,
+  ): Promise<RunPage>;
 }
