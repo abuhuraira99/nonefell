@@ -84,28 +84,28 @@
   {
    "label": "error-in-success",
    "labelled": 30,
-   "said": 36,
-   "hit": 26,
-   "precision": 0.7222222222222222,
+   "said": 35,
+   "hit": 25,
+   "precision": 0.7142857142857143,
    "precisionRange": [
-    0.5600719978365485,
-    0.841518299741862
+    0.5494475193017891,
+    0.8367363660170444
    ],
-   "recall": 0.8666666666666667,
+   "recall": 0.8333333333333334,
    "recallRange": [
-    0.7031831605558306,
-    0.9469043057578189
+    0.6643529481431982,
+    0.9266356575964831
    ]
   },
   {
    "label": "first-page-only",
    "labelled": 18,
-   "said": 15,
+   "said": 16,
    "hit": 8,
-   "precision": 0.5333333333333333,
+   "precision": 0.5,
    "precisionRange": [
-    0.3011663015105079,
-    0.7519077474025355
+    0.2799923761135083,
+    0.7200076238864916
    ],
    "recall": 0.4444444444444444,
    "recallRange": [
@@ -212,34 +212,34 @@
   {
    "label": "no-error-path",
    "labelled": 92,
-   "said": 80,
-   "hit": 67,
-   "precision": 0.8375,
+   "said": 79,
+   "hit": 66,
+   "precision": 0.8354430379746836,
    "precisionRange": [
-    0.7415689513651669,
-    0.9025027266562451
+    0.7385413250068678,
+    0.9012338604072236
    ],
-   "recall": 0.7282608695652174,
+   "recall": 0.717391304347826,
    "recallRange": [
-    0.6295795515958801,
-    0.8086435164664226
+    0.618110791059949,
+    0.7992445118565297
    ]
   }
  ],
  "counts": {
-  "no-error-path": 1265,
+  "no-error-path": 1260,
   "accepted-not-delivered": 922,
-  "error-in-success": 578,
+  "error-in-success": 572,
   "hidden-error": 513,
-  "one-stops-all": 494,
-  "repeat-doubles": 376,
+  "one-stops-all": 493,
+  "repeat-doubles": 375,
   "filter-without-else": 372,
   "first-only": 298,
-  "first-page-only": 264,
-  "retry-doubles": 261,
+  "first-page-only": 270,
+  "retry-doubles": 260,
   "empty-ends-flow": 257,
   "no-time-zone": 245,
-  "answers-first": 235,
+  "answers-first": 234,
   "code-swallows": 226,
   "switch-without-rest": 210,
   "code-returns-nothing": 141,

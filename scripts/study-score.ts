@@ -31,12 +31,17 @@ const wilson = (k: number, n: number): [number, number] => {
   return [Math.max(0, mid - half), Math.min(1, mid + half)];
 };
 
-const sample = load<string[]>('sample.json');
-const a = load<Record<string, Label[]>>('labels/a.json');
-const b = load<Record<string, Label[]>>('labels/b.json');
-const settled = existsSync(join(FROM, 'labels', 'settled.json'))
-  ? load<Record<string, Label[]>>('labels/settled.json')
-  : {};
+/** `second` scores the 60 workflows drawn after the rules were improved. */
+const name = process.argv[2] ?? 'after-learning';
+const second = name === 'second';
+if (name === 'first') throw new Error('The first score is kept as it was');
+const sample = load<string[]>(second ? 'sample2.json' : 'sample.json');
+const a = load<Record<string, Label[]>>(second ? 'labels/c.json' : 'labels/a.json');
+const b = second ? {} : load<Record<string, Label[]>>('labels/b.json');
+const settled =
+  !second && existsSync(join(FROM, 'labels', 'settled.json'))
+    ? load<Record<string, Label[]>>('labels/settled.json')
+    : {};
 const both = Object.keys(a).filter((k) => k in b);
 const truth = new Map(
   sample.map((file, i) => {
@@ -98,7 +103,6 @@ const out = {
   scores: scores.map(({ wrong: _w, ...s }) => s),
   counts: Object.fromEntries([...count].sort((x, y) => y[1] - x[1])),
 };
-const name = process.argv[2] ?? 'first';
 writeFileSync(join('docs', 'study', `${name}.json`), `${JSON.stringify(out, null, 1)}\n`);
 for (const s of scores)
   console.log(
