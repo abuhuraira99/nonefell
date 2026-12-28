@@ -30,7 +30,8 @@ export async function tell(
     'SELECT i.id, i.flow, f.name AS flow_name, i.kind, i.headline, i.because, i.loss, i.first_at, i.looks, (SELECT count(*) FROM incident_records WHERE incident = i.id) AS records FROM incidents i JOIN flows f ON f.id = i.flow WHERE i.closed IS NULL AND i.told_at IS NULL AND i.looks >= 2',
   );
   if (due.length === 0) return 0;
-  const channels = channelsOf(stores);
+  const care = careOf(stores, client.id);
+  const channels = care.muted ? [] : channelsOf(stores);
   let sent = 0;
   for (const i of due) {
     const message = messageFor(i, client.name, base, client.id, store.zone);
@@ -40,7 +41,8 @@ export async function tell(
       const channel = CHANNELS.find((x) => x.id === c.kind);
       if (!channel) continue;
       try {
-        await channel.send(c.settings, message);
+        const own = care.ways[c.kind];
+        await channel.send(own ? { ...c.settings, [channel.to]: own } : c.settings, message);
         sent += 1;
       } catch (error) {
         store.note(
@@ -52,6 +54,30 @@ export async function tell(
     }
   }
   return sent;
+}
+
+export interface Care {
+  readonly muted: boolean;
+  /** For each way of telling: who gets it for this client, if that is somebody else than usual. */
+  readonly ways: Readonly<Record<string, string>>;
+}
+export function careOf(stores: Stores, client: string): Care {
+  const r = stores.desk.one<{ muted: number; ways: string | null }>(
+    'SELECT muted, ways FROM care WHERE client = ?',
+    client,
+  );
+  return {
+    muted: r?.muted === 1,
+    ways: r?.ways ? stores.vault.unlock<Record<string, string>>('desk', 'care', r.ways) : {},
+  };
+}
+export function saveCare(stores: Stores, client: string, care: Care): void {
+  stores.desk.run(
+    'INSERT INTO care (client, muted, ways) VALUES (?, ?, ?) ON CONFLICT (client) DO UPDATE SET muted = excluded.muted, ways = excluded.ways',
+    client,
+    care.muted ? 1 : 0,
+    stores.vault.lock('desk', 'care', care.ways),
+  );
 }
 
 export function channelsOf(stores: Stores): { kind: string; settings: Record<string, string> }[] {

@@ -7,11 +7,15 @@ import { useLoad, useTask, Waiting, Wrong } from './kit.tsx';
 export interface ReportView {
   readonly client: string;
   readonly month: string;
+  readonly until: number;
+  /** The agency that looks after this client. */
+  readonly agency?: string;
   readonly running: boolean;
   readonly flows: readonly {
     readonly id: string;
     readonly name: string;
     readonly promise: string;
+    readonly since: number;
     readonly noun: { readonly one: string; readonly many: string };
     readonly followed: number;
     readonly landed: number;
@@ -60,8 +64,9 @@ const MONTHS = [
   'November',
   'December',
 ];
-const monthName = (m: string): string => `${MONTHS[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
-const move = (m: string, by: number): string => {
+export const monthName = (m: string): string =>
+  `${MONTHS[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
+export const move = (m: string, by: number): string => {
   const d = new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5)) - 1 + by, 1));
   return d.toISOString().slice(0, 7);
 };
@@ -84,7 +89,9 @@ export function Sheet({ r }: { r: ReportView }) {
     <article class="month">
       <h2>
         {t.followed === 0
-          ? 'A quiet month'
+          ? r.flows.every((f) => f.since >= r.until)
+            ? 'Not followed yet'
+            : 'A quiet month'
           : t.lost === 0
             ? 'None fell.'
             : t.putBack === t.lost
@@ -93,7 +100,11 @@ export function Sheet({ r }: { r: ReportView }) {
       </h2>
       <p class="story-line">
         {monthName(r.month)}
-        {r.running && ', so far'}. {t.followed === 0 && 'Nothing came in.'}
+        {r.running && ', so far'}.{' '}
+        {t.followed === 0 &&
+          (r.flows.every((f) => f.since >= r.until)
+            ? 'Following began later.'
+            : 'Nothing came in.')}
       </p>
       {t.followed > 0 && (
         <dl class="three">
@@ -145,7 +156,10 @@ export function Sheet({ r }: { r: ReportView }) {
           </ul>
         </section>
       )}
-      <p class="how">Every figure is counted from single records. None is an estimate.</p>
+      <p class="how">
+        Every figure is counted from single records. None is an estimate.
+        {r.agency && ` Your automations are looked after by ${r.agency}.`}
+      </p>
     </article>
   );
 }
@@ -204,7 +218,7 @@ function Month({ days, month }: { days: ReportView['flows'][number]['days']; mon
   );
 }
 
-export function Report({ client }: { client: string }) {
+export function Report({ client, reader = false }: { client: string; reader?: boolean }) {
   const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
   const { data, error } = useLoad(
     () => get<ReportView>(`c/${client}/report/${month}`),
@@ -240,6 +254,7 @@ export function Report({ client }: { client: string }) {
           Print or save as PDF
         </button>
         <button
+          hidden={reader}
           class="press"
           type="button"
           disabled={task.busy}

@@ -84,7 +84,7 @@ export function threadsFrom(
   };
 }
 
-export function Flow({ client, id }: { client: string; id: string }) {
+export function Flow({ client, name, id }: { client: string; name: string; id: string }) {
   const [days, setDays] = useState<'1' | '7' | '30'>('7');
   const base = `c/${client}/flows/${id}`;
   const {
@@ -100,22 +100,14 @@ export function Flow({ client, id }: { client: string; id: string }) {
   if (error && !v) return <Wrong words={error} />;
   if (!v) return <Waiting words="Reading the week" />;
   return (
-    <Drawn
-      v={v}
-      base={base}
-      client={client}
-      days={days}
-      setDays={setDays}
-      again={again}
-      task={task}
-    />
+    <Drawn v={v} base={base} name={name} days={days} setDays={setDays} again={again} task={task} />
   );
 }
 
 function Drawn({
   v,
   base,
-  client,
+  name,
   days,
   setDays,
   again,
@@ -123,7 +115,7 @@ function Drawn({
 }: {
   v: FlowView;
   base: string;
-  client: string;
+  name: string;
   days: '1' | '7' | '30';
   setDays: (d: '1' | '7' | '30') => void;
   again: () => void;
@@ -262,7 +254,7 @@ function Drawn({
                     : 'None fell.'}
           </h1>
           <p>
-            {open.length === 0 && `${v.name}. `}
+            {name}, {v.name}.{v.paused ? '' : ' '}
             {v.stream.total > 0 &&
               `${count(v.stream.total - wrong - onWay)} of ${count(v.stream.total)} landed. `}
             {onWay > 0 && `${count(onWay)} on ${onWay === 1 ? 'its' : 'their'} way. `}
@@ -522,7 +514,6 @@ function Drawn({
               </ul>
             </section>
           )}
-          <p class="hush">{client}</p>
         </div>
       </div>
     </section>

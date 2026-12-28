@@ -27,6 +27,8 @@ const PEOPLE: {
     runs: number;
     lost: number;
     mended?: boolean;
+    /** Everything is back, and nobody has changed the step yet. */
+    still?: boolean;
   }[];
 }[] = [
   {
@@ -48,6 +50,7 @@ const PEOPLE: {
         runs: 90,
         lost: 5,
         mended: true,
+        still: true,
       },
     ],
   },
@@ -120,9 +123,10 @@ for (let i = 0; i < many; i += 1)
         tag: `-m${i}`,
         trouble: TROUBLES[i % TROUBLES.length]!,
         seed: 100 + i,
-        runs: 60,
+        runs: 120,
         lost: 3,
         mended: i % 6 !== 0,
+        still: i % 6 === 1,
       },
     ],
   });
@@ -167,15 +171,15 @@ await ask('POST', 'setup', {
   name: 'Demo',
   password: 'demo password 123',
 });
-let at = 0;
-for (const p of PEOPLE) {
+const townOf = new Map(PEOPLE.flatMap((p) => p.flows).map((f, i) => [f, towns[i]!]));
+async function add(p: (typeof PEOPLE)[number]): Promise<void> {
   const { id } = await ask<{ id: string }>('POST', 'clients', {
     name: p.client,
     zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   });
   const c = `c/${id}`;
   for (const f of p.flows) {
-    const town = towns[at++]!;
+    const town = townOf.get(f)!;
     const place = async (
       host: string,
       name: string,
@@ -244,9 +248,17 @@ for (const p of PEOPLE) {
       });
       await Promise.all(running.jobs);
       await ask('POST', `${c}/flows/${flow}/look`, {});
+      if (!f.still)
+        await ask('POST', `${c}/flows/${flow}/verdict/${incidents[0]!.id}`, { verdict: 'mended' });
     }
   }
 }
+const line = [...PEOPLE];
+await Promise.all(
+  Array.from({ length: 6 }, async () => {
+    for (let p = line.shift(); p; p = line.shift()) await add(p);
+  }),
+);
 console.log(
   `The demo is open at ${running.base}/app/  Sign in with demo@example.com and "demo password 123".`,
 );

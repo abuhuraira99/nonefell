@@ -16,6 +16,8 @@ export interface Channel {
   readonly name: string;
   /** Has a real message gone out through this yet? Shown next to the setting. */
   readonly tried: boolean;
+  /** The setting that says who gets it. Each client can have another one. */
+  readonly to: string;
   readonly settings: readonly {
     readonly name: string;
     readonly label: string;
@@ -38,6 +40,7 @@ const post = async (url: string, headers: Record<string, string>, body: unknown)
 export const CHANNELS: readonly Channel[] = [
   {
     id: 'smtp',
+    to: 'to',
     name: 'Email, through your own mail server',
     tried: false,
     settings: [
@@ -52,6 +55,7 @@ export const CHANNELS: readonly Channel[] = [
   },
   {
     id: 'resend',
+    to: 'to',
     name: 'Email, through Resend',
     tried: false,
     settings: [
@@ -68,6 +72,7 @@ export const CHANNELS: readonly Channel[] = [
   },
   {
     id: 'slack',
+    to: 'hook',
     name: 'Slack',
     tried: false,
     settings: [
@@ -86,6 +91,7 @@ export const CHANNELS: readonly Channel[] = [
   },
   {
     id: 'whatsapp',
+    to: 'to',
     name: 'WhatsApp, through the Cloud API',
     tried: false,
     settings: [

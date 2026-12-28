@@ -158,7 +158,7 @@ export function monthly(store: ClientStore, client: string, month: string, now: 
 }
 
 /** Adds up a kept amount field. Without one, there is no figure at all. */
-function valueOf(
+export function valueOf(
   store: ClientStore,
   flow: string,
   incident: string,

@@ -16,7 +16,11 @@ function Shared() {
     <>
       <header class="top">
         <span class="brand">
-          <Mark /> Nonefell
+          {data?.agency || (
+            <>
+              <Mark /> Nonefell
+            </>
+          )}
         </span>
       </header>
       <main class="report">

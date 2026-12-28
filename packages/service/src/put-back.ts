@@ -508,6 +508,8 @@ export async function approve(
       w.ask.now(),
     );
     for (const r of rehearsals) {
+      // Half a record is worse than none. If one part can't be made, the others stay with a person too.
+      if (r.steps.some((s) => s.do === 'refuse')) continue;
       for (const s of r.steps) {
         if (s.do !== 'send') continue;
         const row = rows.get(r.record)!;

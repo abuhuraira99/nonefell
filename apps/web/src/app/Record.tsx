@@ -42,7 +42,17 @@ function short(names: readonly string[]): (name: string) => string {
 }
 
 /** The way of one record. Values stay hidden until someone asks for them, and asking is written down. */
-export function Record_({ client, flow, id }: { client: string; flow: string; id: string }) {
+export function Record_({
+  client,
+  name,
+  flow,
+  id,
+}: {
+  client: string;
+  name: string;
+  flow: string;
+  id: string;
+}) {
   const base = `c/${client}/flows/${flow}`;
   const here = `/c/${client}/f/${flow}`;
   const { data: v, error } = useLoad(
@@ -214,9 +224,13 @@ export function Record_({ client, flow, id }: { client: string; flow: string; id
   const noun = v.promise.noun.one;
   const fell = v.state === 'missing' || v.state === 'late';
   const reached = Math.max(0, v.visits.length - 1);
+  const lacks = v.legs.filter(
+    (l) => l.state === 'missing' || (l.state === 'late' && l.arrivals.length === 0),
+  );
+  const part = lacks.length > 0 && lacks.length < v.legs.length;
   const words = {
     landed: 'landed',
-    missing: 'never arrived',
+    missing: part ? `has no ${lacks.map((l) => l.noun).join(' and no ')}` : 'never arrived',
     late: 'is late',
     doubled: 'was made twice',
     changed: 'arrived changed',
@@ -235,7 +249,7 @@ export function Record_({ client, flow, id }: { client: string; flow: string; id
             {v.label ?? `This ${noun}`} {words}
           </h1>
           <p>
-            Came in {dayClock(v.at)}.{' '}
+            {name}. Came in {dayClock(v.at)}.{' '}
             {v.run ? `Run ${v.run.id}, marked a success.` : 'No run ever saw it.'}
             {v.runs > 1 && ` ${v.runs} runs handled it.`}
           </p>

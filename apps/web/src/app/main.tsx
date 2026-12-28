@@ -18,6 +18,7 @@ import { Record_ } from './Record.tsx';
 import { Report } from './Report.tsx';
 import { Settings } from './Settings.tsx';
 import { useLoad, Waiting, Wrong } from './kit.tsx';
+import { Reports } from './Reports.tsx';
 import type { FlowMap } from '@nonefell/flowmap';
 
 const parts = (): string[] =>
@@ -59,19 +60,29 @@ function App() {
   let page = <Desk me={me} />;
   if (me.person.role === 'reader')
     page = me.clients[0] ? (
-      <Report client={own?.id ?? me.clients[0].id} />
+      <Report client={own?.id ?? me.clients[0].id} reader />
     ) : (
       <Wrong words="No client was given to you yet." />
     );
+  else if (area === 'reports') page = <Reports me={me} />;
   else if (area === 'settings') page = <Settings me={me} onChanged={load} />;
   else if (area === 'c' && own) {
     if (what === 'connect') page = <Connect me={me} client={client} />;
     else if (what === 'report') page = <Report client={client} />;
     else if (what === 'f' && kind === 'i')
-      page = <Incident client={client} flow={flow} id={item} maySend={own.may_send === 1} />;
-    else if (what === 'f' && kind === 'r') page = <Record_ client={client} flow={flow} id={item} />;
+      page = (
+        <Incident
+          client={client}
+          flow={flow}
+          id={item}
+          name={own.name}
+          maySend={own.may_send === 1}
+        />
+      );
+    else if (what === 'f' && kind === 'r')
+      page = <Record_ name={own.name} client={client} flow={flow} id={item} />;
     else if (what === 'f' && kind === 'check') page = <Weak client={client} flow={flow} />;
-    else if (what === 'f') page = <Flow key={flow} client={client} id={flow} />;
+    else if (what === 'f') page = <Flow key={flow} client={client} name={own.name} id={flow} />;
   } else if (area === 'c') page = <Wrong words="There is no such client." />;
   return (
     <>
@@ -105,6 +116,11 @@ function Bar({ me, here, onOut }: { me: Me | null; here?: string; onOut?: () => 
           {me.person.role !== 'reader' && (
             <a href="#/" aria-current={here === '' ? 'page' : undefined}>
               All flows
+            </a>
+          )}
+          {me.person.role !== 'reader' && (
+            <a href="#/reports" aria-current={here === 'reports' ? 'page' : undefined}>
+              Reports
             </a>
           )}
           {me.person.role === 'owner' && (

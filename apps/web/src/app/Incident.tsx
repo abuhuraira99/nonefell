@@ -15,11 +15,13 @@ export function Incident({
   client,
   flow,
   id,
+  name,
   maySend,
 }: {
   client: string;
   flow: string;
   id: string;
+  name: string;
   maySend: boolean;
 }) {
   const base = `c/${client}/flows/${flow}`;
@@ -70,7 +72,7 @@ export function Incident({
         <div class="words">
           <h1>{v.headline}</h1>
           <p>
-            The first on {dayClock(v.first_at)}.{' '}
+            {name}. The first on {dayClock(v.first_at)}.{' '}
             {v.closed ? `Closed, ${v.how_closed}.` : `Found ${since(v.opened, Date.now())}.`}
           </p>
         </div>

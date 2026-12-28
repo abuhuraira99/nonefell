@@ -10,12 +10,14 @@ import {
   seeing,
   sentence,
   stopOf,
+  unchangedSince,
   trailOf,
   gapWords,
   type DraftEnd,
   type Loss,
   type Promise_,
   type RunTrace,
+  type VersionedMap,
 } from '@nonefell/engine';
 import {
   hostOf,
@@ -29,9 +31,9 @@ import { graphOf, handover, readFlow, upstream, xray, type FlowMap } from '@none
 import { CHANNELS } from './alerts.ts';
 import { Stop, type Call, Limit } from './http.ts';
 import { approve, carryOn, Refused, rehearse } from './put-back.ts';
-import { monthly } from './report.ts';
+import { monthly, valueOf } from './report.ts';
 import type { ClientStore, Stores } from './store.ts';
-import { channelsOf, saveChannels } from './tell.ts';
+import { careOf, channelsOf, saveCare, saveChannels } from './tell.ts';
 import { checkPassword, digest, hashPassword, newToken } from './vault.ts';
 import {
   endOf,
@@ -192,6 +194,7 @@ export function api(s: Service): (call: Call) => Promise<Outcome> {
           kinds: kinds(s),
           // Without a channel nobody hears that something fell. The first page says so.
           told: channelsOf(s.stores).length > 0,
+          agency: agencyOf(s),
         },
       };
     if (rest[0] === 'c' && rest[1]) {
@@ -203,6 +206,30 @@ export function api(s: Service): (call: Call) => Promise<Outcome> {
     if (p.role !== 'owner') throw new Stop(403, 'Only the owner can do this');
     return owner(rest, call);
   };
+
+  /** Which of these clients may the person put records back for? */
+  function sendsOf(body: Record<string, unknown>, clients: readonly string[]): Set<string> {
+    if (Array.isArray(body['sends']))
+      return new Set(clients.filter((c) => (body['sends'] as unknown[]).includes(c)));
+    return new Set(body['maySend'] === true ? clients : []);
+  }
+  function allow(
+    person: string,
+    role: string,
+    clients: readonly string[],
+    sends: ReadonlySet<string>,
+  ): void {
+    const known = new Set(s.stores.clients().map((c) => c.id));
+    for (const c of clients) {
+      if (!known.has(c)) throw new Stop(404, 'There is no such client');
+      desk.run(
+        'INSERT INTO access (person, client, may_send) VALUES (?, ?, ?)',
+        person,
+        c,
+        role === 'member' && sends.has(c) ? 1 : 0,
+      );
+    }
+  }
 
   async function owner(rest: string[], { method, body }: Call): Promise<Outcome> {
     const name = `${method} ${rest[0] ?? ''}`;
@@ -255,16 +282,7 @@ export function api(s: Service): (call: Call) => Promise<Outcome> {
             role,
             now(),
           );
-          for (const c of clients) {
-            if (!s.stores.clients().some((x) => x.id === c))
-              throw new Stop(404, 'There is no such client');
-            desk.run(
-              'INSERT INTO access (person, client, may_send) VALUES (?, ?, ?)',
-              id,
-              c,
-              role === 'member' && body['maySend'] === true ? 1 : 0,
-            );
-          }
+          allow(id, role, clients, sendsOf(body, clients));
           desk.run(
             'INSERT INTO invites (token, person, until) VALUES (?, ?, ?)',
             digest(token),
@@ -273,6 +291,60 @@ export function api(s: Service): (call: Call) => Promise<Outcome> {
           );
         });
         return { body: { link: `${s.base}/app/#/join/${token}` } };
+      }
+      case 'PATCH people': {
+        const who = desk.one<{ id: string; role: string }>(
+          'SELECT id, role FROM people WHERE id = ?',
+          rest[1] ?? '',
+        );
+        if (!who) throw new Stop(404, 'There is no such person');
+        if (who.role === 'owner') throw new Stop(409, 'The owner can see everything');
+        const clients = list(body['clients'], 'clients');
+        desk.write(() => {
+          desk.run('DELETE FROM access WHERE person = ?', who.id);
+          allow(who.id, who.role, clients, sendsOf(body, clients));
+        });
+        return { body: { ok: true } };
+      }
+      case 'GET care':
+        return {
+          body: s.stores.clients().map((c) => {
+            const care = careOf(s.stores, c.id);
+            // An address of a chat room is a key as well. Only that there is one is said.
+            return {
+              client: c.id,
+              muted: care.muted,
+              ways: Object.fromEntries(
+                Object.entries(care.ways).map(([k, v]) => [k, k === 'slack' ? 'set' : v]),
+              ),
+            };
+          }),
+        };
+      case 'PUT care': {
+        const client = text(body['client'], 'client');
+        if (!s.stores.clients().some((c) => c.id === client))
+          throw new Stop(404, 'There is no such client');
+        const before = careOf(s.stores, client);
+        const given = (body['ways'] ?? {}) as Record<string, unknown>;
+        const ways: Record<string, string> = { ...before.ways };
+        for (const c of CHANNELS) {
+          const v = given[c.id];
+          if (v === undefined || v === 'set') continue;
+          if (typeof v === 'string' && v.trim() !== '') ways[c.id] = text(v, c.name, 500);
+          else delete ways[c.id];
+        }
+        saveCare(s.stores, client, { muted: body['muted'] === true, ways });
+        return { body: { ok: true } };
+      }
+      case 'PUT agency': {
+        const name = String(body['name'] ?? '')
+          .trim()
+          .slice(0, 80);
+        desk.run(
+          "INSERT INTO settings (name, value) VALUES ('agency', ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value",
+          name,
+        );
+        return { body: { ok: true } };
       }
       case 'DELETE people': {
         const who = desk.one<{ role: string }>(
@@ -381,7 +453,7 @@ export function api(s: Service): (call: Call) => Promise<Outcome> {
     )
       throw gone;
     const name = s.stores.clients().find((c) => c.id === client)!.name;
-    return { body: monthly(store, name, month, now()) };
+    return { body: { ...monthly(store, name, month, now()), agency: agencyOf(s) } };
   }
 }
 
@@ -498,7 +570,10 @@ async function forClient(
 
   if (at === 'GET report')
     return {
-      body: monthly(store, client.name, path[1] ?? new Date(now).toISOString().slice(0, 7), now),
+      body: {
+        ...monthly(store, client.name, path[1] ?? new Date(now).toISOString().slice(0, 7), now),
+        agency: agencyOf(s),
+      },
     };
   if (p.role === 'reader') throw new Stop(403, 'You can read the monthly report');
   if (at === 'POST report') {
@@ -701,6 +776,38 @@ function stepOf(loss: string): string | null {
   return (JSON.parse(loss) as Partial<Loss>).step ?? null;
 }
 
+const agencyOf = (s: Pick<Service, 'stores'>): string =>
+  s.stores.desk.one<{ value: string }>("SELECT value FROM settings WHERE name = 'agency'")?.value ??
+  '';
+
+/** Why Nonefell can't put these back by itself, if that can be known without trying. */
+function byHand(
+  store: ClientStore,
+  flow: string,
+  loss: Partial<Loss>,
+  versions: readonly VersionedMap[],
+  targets: Readonly<Record<string, string>>,
+): string | null {
+  if (loss.state !== 'missing')
+    return 'Nothing is missing here. A value has to be corrected by hand';
+  for (const end of loss.ends ?? []) {
+    const step = targets[end];
+    if (!step) return 'Nonefell doesn’t know how these are made';
+    const e = store.db.one<{ settings: string }>('SELECT settings FROM ends WHERE id = ?', end);
+    const s = e ? store.unlock<Settings>(e.settings) : {};
+    if (!s['writeKey'] && !s['writeAccount'] && !s['writeAddress'])
+      return 'Nonefell has no key for writing there';
+    const enough = store.db.one<{ n: number }>(
+      "SELECT count(*) AS n FROM (SELECT 1 FROM departures WHERE flow = ? AND state = 'landed' AND at >= ? LIMIT 5)",
+      flow,
+      unchangedSince(versions, step),
+    )!.n;
+    if (enough < 5)
+      return 'The step was changed not long ago, so there is nothing to test it against';
+  }
+  return null;
+}
+
 function deskOf(
   store: ClientStore,
   client: { id: string; name: string; zone: string; may_send: number },
@@ -774,7 +881,26 @@ function deskOf(
         still: past
           ? { id: past.id, mend: mendOf(past.loss, JSON.parse(f.promise) as Promise_, map) }
           : null,
-        open: open.map(({ loss, ...o }) => ({ ...o, step: stepOf(loss) })),
+        open: open.map(({ loss, ...o }) => ({
+          ...o,
+          step: stepOf(loss),
+          worth: valueOf(store, f.id, o.id)?.amount ?? null,
+          byHand:
+            o.kind === 'loss'
+              ? byHand(
+                  store,
+                  f.id,
+                  JSON.parse(loss) as Partial<Loss>,
+                  versions,
+                  JSON.parse(f.targets) as Record<string, string>,
+                )
+              : null,
+        })),
+        healed: db.all(
+          "SELECT id, headline, how_closed, closed FROM incidents WHERE flow = ? AND kind = 'loss' AND closed > ? ORDER BY closed DESC LIMIT 5",
+          f.id,
+          now - WEEK,
+        ),
         looked,
       };
     });

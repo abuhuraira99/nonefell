@@ -64,6 +64,7 @@ export interface Me {
   readonly kinds: { readonly ends: readonly Kind[]; readonly platforms: readonly Kind[] };
   /** Is there anybody who hears when something falls? */
   readonly told: boolean;
+  readonly agency: string;
 }
 export interface Open {
   readonly id: string;
@@ -72,6 +73,10 @@ export interface Open {
   readonly because: string;
   readonly step: string | null;
   readonly first_at: number;
+  /** The sum of a kept amount, when there is one. */
+  readonly worth?: number | null;
+  /** Why it can't be put back from here. */
+  readonly byHand?: string | null;
 }
 export interface FlowLine {
   readonly id: string;
@@ -87,6 +92,12 @@ export interface FlowLine {
   readonly open: readonly Open[];
   /** All were put back, and the step that lost them is still as it was. */
   readonly still: { readonly id: string; readonly mend: string } | null;
+  readonly healed: readonly {
+    readonly id: string;
+    readonly headline: string;
+    readonly how_closed: string;
+    readonly closed: number;
+  }[];
   readonly looked: number | null;
 }
 export interface DeskView {
