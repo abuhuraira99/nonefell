@@ -44,6 +44,10 @@ It asks the same way about fields that are empty now and then.
 
 "Can't tell" is never counted as landed, and never as lost.
 
+Each place is judged on its own. A wrong total in the sheet doesn't stop Nonefell from waiting for the invoice.
+
+A record can fall under the promise later than it came in. If the promise is about paid orders and an order is paid an hour after it was placed, the time starts when Nonefell saw that it was paid.
+
 ## Silence
 
 A shop with ten orders an hour on Tuesday morning and one on Sunday needs two ideas of normal. Nonefell counts records for each hour of the week in the client's own time zone. It reports silence when a gap that long should happen less than once in ten thousand looks. With less than 14 days or 30 records it says that it is still learning and reports nothing.

@@ -22,6 +22,8 @@ stateDiagram-v2
 
 **A rehearsal** shows every message, field by field.
 
+**What was seen is what is sent.** The approval names the exact messages that were on the screen. If the workflow, the record or the far end changed in the meantime, nothing is sent and the messages have to be looked at again. The same check runs once more right before each one leaves.
+
 **A person approves.** The permission to write is a separate key that you give later, or never.
 
 **The first one goes alone.** If it can't be read back at the far end, the others aren't sent.
@@ -34,18 +36,22 @@ stateDiagram-v2
 | Can only be searched                               | It is looked at first. After a lost answer nothing is sent again. If the row isn't there, a person decides |
 | Can do neither                                     | Nonefell refuses                                                                                           |
 
-Every send is written to the database before it leaves. If the power goes at that moment, the next start knows that it may have gone out.
+Every send is written to the database before it leaves. If the power goes at that moment, the next start knows that it may have gone out. An interrupted replay goes on by itself in the next round.
+
+The key of a send is made from the address of the place and the ID of the record. Two flows that lead to the same place therefore get the same key, and only one of them can send. The key is also remembered when a flow is removed and added again. A second service on the same data folder doesn't start.
 
 ## What it refuses
 
 - A record that is "can't tell", or late and still possibly on its way
 - An order of which some lines arrived, because sending the whole would repeat those
+- Anything promised once per line. Nonefell can only make one thing for a whole record
 - Something that arrived and was then deleted by someone
 - A message with a value it can't work out, such as the result of a code step
 - Everything, when the write key is missing
 
 ## Limits
 
+- Fields that can't be read back at the far end can't be compared. The rehearsal names them, so that you look at them yourself.
 - If the flow itself makes the record in the second between the look and the send, both can exist. A place with a unique field prevents this, the others don't.
 - Repeat keys expire, often after 24 hours. After that the place is treated as one that can only be searched.
 

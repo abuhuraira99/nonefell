@@ -14,6 +14,8 @@ The result is a confidence between 0 and 1.
 - Between 0.15 and 0.97 a person is asked. Until then the record is "can't tell".
 - Two equally good candidates share the odds, so both go to a person.
 
+A row that carries **another** ID is never matched like this, however much it looks the same. A regular customer may well order the same thing twice. If its ID belongs to a record Nonefell knows, it is left out. If it belongs to nobody, a person is asked.
+
 The same rule catches a row that lost its ID on the way, which would otherwise be reported twice: once as missing and once as coming from nowhere.
 
 ## Repeats

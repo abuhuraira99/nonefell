@@ -17,7 +17,7 @@ import { Town } from './town.ts';
 type Json = Record<string, unknown>;
 const port = Number(process.env['PORT'] ?? 5203);
 const now = Date.now();
-const PEOPLE: readonly {
+const PEOPLE: {
   client: string;
   flows: readonly {
     name: string;
@@ -88,6 +88,44 @@ const PEOPLE: readonly {
     ],
   },
 ];
+
+/** `CLIENTS=30 npm run demo` shows what it is like to look after many. */
+const many = Math.max(0, Number(process.env['CLIENTS'] ?? 0) - PEOPLE.length);
+const TROUBLES = [
+  'new-form',
+  'edited-condition',
+  'refused',
+  'nothing-found',
+  'new-delivery',
+] as const;
+const NAMES = [
+  'Alder',
+  'Birch',
+  'Cedar',
+  'Dune',
+  'Elm',
+  'Flint',
+  'Grove',
+  'Harbour',
+  'Iris',
+  'Juniper',
+];
+const KINDS = ['Supplies', 'Books', 'Coffee', 'Outdoor', 'Ceramics'];
+for (let i = 0; i < many; i += 1)
+  PEOPLE.push({
+    client: `${NAMES[i % NAMES.length]} ${KINDS[Math.floor(i / NAMES.length) % KINDS.length]}`,
+    flows: [
+      {
+        name: 'Shop orders',
+        tag: `-m${i}`,
+        trouble: TROUBLES[i % TROUBLES.length]!,
+        seed: 100 + i,
+        runs: 60,
+        lost: 3,
+        mended: i % 6 !== 0,
+      },
+    ],
+  });
 
 const towns = PEOPLE.flatMap((p) =>
   p.flows.map((f) => new Town(f.trouble, f.seed, { runs: f.runs, lost: f.lost, now, tag: f.tag })),
