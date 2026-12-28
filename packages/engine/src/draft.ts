@@ -350,9 +350,10 @@ function samePairs(
 
 /** The moment a row was made. It can match the start to the second, and means nothing. */
 function isOwnTime(rows: readonly Flat[], name: string): boolean {
-  const near = rows.filter(
-    (r) => Math.abs(Date.parse(String(r.f[name] ?? '')) - r.at) < 2_000,
-  ).length;
+  // Reading a date out of text needs no clock.
+  // eslint-disable-next-line no-restricted-globals
+  const read = (v: unknown): number => Date.parse(String(v ?? ''));
+  const near = rows.filter((r) => Math.abs(read(r.f[name]) - r.at) < 2_000).length;
   return near > rows.length * 0.8;
 }
 

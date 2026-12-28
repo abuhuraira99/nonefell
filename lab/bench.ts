@@ -64,7 +64,7 @@ export class Bench {
       req.on('end', () => {
         const url = new URL(req.url ?? '/', BENCH);
         const text = Buffer.concat(chunks).toString();
-        let body: unknown = {};
+        let body: unknown;
         try {
           body = text ? JSON.parse(text) : {};
         } catch {

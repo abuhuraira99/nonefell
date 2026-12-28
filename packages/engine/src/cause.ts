@@ -743,7 +743,7 @@ function pageSize(step: Step): number | undefined {
   const own = Number(step.params['limit'] ?? NaN);
   if (own > 0) return own;
   const asked =
-    /[?&"](?:limit|per_page|page_size|pageSize|maxResults|first)\"?[=:,]\W*(?:\"value\":\")?(\d+)/.exec(
+    /[?&"](?:limit|per_page|page_size|pageSize|maxResults|first)"?[=:,]\W*(?:"value":")?(\d+)/.exec(
       JSON.stringify(step.params),
     );
   return asked ? Number(asked[1]) : undefined;
