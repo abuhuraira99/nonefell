@@ -4,6 +4,8 @@ import { fieldsUsed, stepsNamed, texts } from './expr.ts';
 import { list } from './names.ts';
 import { rulesOf, rulesWords } from './n8n.ts';
 
+/** Words that show a step is looking at a failure, and not only at some field called "status". */
+const FAILURE = /\b(?:errors?|errorMessage|userErrors|failed|failure)\b/i;
 const TRUTH =
   /\b(?:error|errors|userErrors|success|ok|status|statusCode|failed|result_code|faults?)\b/i;
 const LISTING =
@@ -153,16 +155,16 @@ const escape = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const hiddenError: RuleFn = (s, g) => {
   if (s.onError !== 'hide') return null;
   if (
-    after(g, s.id)
-      .slice(0, 4)
-      .some(
-        (n) =>
-          ['filter', 'switch', 'code', 'stop'].includes(n.kind) &&
-          texts(n.params).some(({ text }) => TRUTH.test(text)),
-      )
+    (g.next.get(s.id) ?? []).some(({ to }) => {
+      const n = g.step.get(to)!;
+      return (
+        ['filter', 'switch', 'stop'].includes(n.kind) &&
+        texts(n.params).some(({ text }) => FAILURE.test(text))
+      );
+    })
   )
     return null;
-  if (!isEffect(s) && !hasEffectAfter(g, s.id)) return null;
+  if (!isEffect(s) && !g.next.has(s.id)) return null;
   return {
     rule: 'hidden-error',
     step: s.id,
@@ -239,13 +241,42 @@ const firstPage: RuleFn = (s, g) => {
   return null;
 };
 
+/** A download or a look at one thing by its ID gives that thing or an error. A search can give nothing at all. */
+function canBeEmpty(s: Step): boolean {
+  if (/redis|readWriteFile|readBinaryFile/i.test(s.type)) return false;
+  const op = String(s.params['operation'] ?? '');
+  return op === ''
+    ? /sheet|postgres|mysql|mongo|sql|supabase|airtable|baserow|nocodb|notion|datatable/i.test(
+        s.type,
+      )
+    : !/^(?:get|download|read|export|info|copy|move|share)$/i.test(op) ||
+        /sheet|mongo|supabase|datatable/i.test(s.type);
+}
+
+/** A call that asks a list for the ones that fit the record. An empty list ends the flow in n8n. */
+function searches(s: Step): boolean {
+  if (s.kind !== 'call' || isEffect(s)) return false;
+  const url = String(s.params['url'] ?? '');
+  if (!LISTING.test(url.replace(/\?.*$/, ''))) return false;
+  const inUrl = [...url.matchAll(/[?&]([\w[\].]+)=\{\{/g)].map((m) => m[1]!);
+  const given = (s.params['queryParameters'] ?? {}) as {
+    parameters?: { name?: string; value?: unknown }[];
+  };
+  const inForm = (given.parameters ?? [])
+    .filter((p) => String(p?.value ?? '').startsWith('='))
+    .map((p) => String(p.name));
+  return [...inUrl, ...inForm].some(
+    (n) => !/key|token|secret|page|cursor|limit|offset|^lat|^lon|lang|format/i.test(n),
+  );
+}
+
 const emptyEnds: RuleFn = (s, g) => {
-  const asks =
-    s.kind === 'read' ||
-    (s.kind === 'call' &&
-      !isEffect(s) &&
-      LISTING.test(String(s.params['url'] ?? '').replace(/\?.*$/, '')));
-  if (!asks || s.keepsGoingWhenEmpty || !g.before.has(s.id)) return null;
+  if (
+    !(s.kind === 'read' ? canBeEmpty(s) : searches(s)) ||
+    s.keepsGoingWhenEmpty ||
+    !g.before.has(s.id)
+  )
+    return null;
   const fromTrigger = (g.before.get(s.id) ?? []).every((l) =>
     /schedule|cron|interval|manual/i.test(g.step.get(l.from)!.type),
   );
@@ -261,14 +292,23 @@ const emptyEnds: RuleFn = (s, g) => {
   };
 };
 
+/** One row found by its ID, or a list cut to one. */
+const looksUpOne = (s: Step): boolean =>
+  Number(s.params['limit']) === 1 ||
+  (/googleSheets$/i.test(s.type) &&
+    Object.keys((s.params['filtersUI'] as object | undefined) ?? {}).length > 0);
+
 const oneStopsAll: RuleFn = (s, g) => {
   if (s.onError !== 'stop' || !isEffect(s)) return null;
   const before = upstream(g, s.id);
   const many = before.find(
     (u) =>
       ['loop', 'split'].includes(u.kind) ||
+      (u.kind === 'trigger' && u.params['pollTimes'] !== undefined) ||
       (u.kind === 'read' &&
-        /getAll|getMany|read|search/i.test(String(u.params['operation'] ?? 'read'))),
+        !/readWriteFile|readBinaryFile/i.test(u.type) &&
+        !looksUpOne(u) &&
+        /getAll|getMany|read|search|select|list/i.test(String(u.params['operation'] ?? 'read'))),
   );
   if (!many) return null;
   // The first step that can fail tells the story. The ones behind it would only repeat it.
@@ -291,7 +331,7 @@ const literal: RuleFn = (s) => {
     ({ text, path }) =>
       !text.startsWith('=') &&
       /\{\{\s*(?:\$|json)[^}]*\}\}/.test(text) &&
-      !/html|jsCode|content$|message.*prompt/i.test(path),
+      !/html|jsCode|content$|message.*prompt|(?:^|\.)query$/i.test(path),
   );
   if (!hit || s.kind === 'model') return null;
   return {
@@ -538,18 +578,44 @@ const mergeDrops: RuleFn = (s, g) => {
   return null;
 };
 
+/** What stands in each catch, inner brackets included. */
+function catches(code: string): string[] {
+  const out = [...code.matchAll(/except[^:\n]*:\s*\n([^\n]*)/g)].map((m) => m[1]!);
+  for (const m of code.matchAll(/catch\s*(?:\([^)]*\))?\s*\{/g)) {
+    let deep = 1;
+    let i = m.index + m[0].length;
+    const from = i;
+    while (i < code.length && deep > 0) {
+      if (code[i] === '{') deep += 1;
+      else if (code[i] === '}') deep -= 1;
+      i += 1;
+    }
+    out.push(code.slice(from, i - 1));
+  }
+  return out;
+}
+
+/** True when the catch does nothing, or puts an empty value where the result should be and nobody asks for it later. */
+function saysNothing(body: string, code: string): boolean {
+  const left = body
+    .replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '')
+    .replace(/#[^\n]*/g, '')
+    .replace(/(?:console\.\w+|print)\([^;]*\);?/g, '')
+    .trim();
+  if (left === '' || /^(?:continue|pass);?$/.test(left)) return true;
+  const empty = String.raw`(?:null|undefined|None|\[\s*\]|\{\s*\}|''|""|false|0)`;
+  if (new RegExp(`^return(?:\\s+${empty})?;?$`).test(left)) return true;
+  const set = new RegExp(`^([\\w$]+)\\s*=\\s*${empty};?$`).exec(left);
+  return set !== null && !new RegExp(`!\\s*${set[1]!}\\b|${set[1]!}\\s*===?\\s*null`).test(code);
+}
+
 const swallows: RuleFn = (s, g) => {
   if (s.kind !== 'code' || !hasEffectAfter(g, s.id)) return null;
   const code = String(
     s.params['jsCode'] ?? s.params['functionCode'] ?? s.params['pythonCode'] ?? '',
   );
-  const caught =
-    /catch\s*(?:\([^)]*\))?\s*\{([^}]*)\}/.exec(code) ?? /except[^:]*:\s*\n([^\n]*)/.exec(code);
-  if (
-    caught &&
-    !/throw|raise/.test(caught[1]!) &&
-    !/error|fail/i.test(caught[1]!.replace(/console\.\w+\([^)]*\)/g, ''))
-  ) {
+  const silent = catches(code).find((body) => saysNothing(body, code));
+  if (silent !== undefined) {
     return {
       rule: 'code-swallows',
       step: s.id,
@@ -557,7 +623,7 @@ const swallows: RuleFn = (s, g) => {
       what: 'When something goes wrong inside, the record is lost and the run says success.',
       fix: 'Throw the error again, or return the record with a note that it failed.',
       likelihood: 'likely',
-      evidence: `catch { ${caught[1]!.trim().slice(0, 50) || 'nothing'} }`,
+      evidence: `catch { ${silent.trim().slice(0, 50) || 'nothing'} }`,
     };
   }
   if (/return\s*\[\s*\]/.test(code)) {
@@ -716,13 +782,27 @@ const MAKE_RULES: readonly RuleFn[] = [
   accepted,
 ];
 
+/** When a person or a service waits for the answer, they see that it failed. */
+const somebodyWaits = (g: Graph): boolean =>
+  g.starts.length > 0 &&
+  g.starts.every(
+    (s) =>
+      /formTrigger/i.test(s.type) ||
+      (/\.webhook$/.test(s.type) &&
+        /responseNode|lastNode/.test(String(s.params['responseMode'] ?? ''))),
+  );
+
 function wholeFlow(g: Graph): Finding[] {
   const { map } = g;
   const out: Finding[] = [];
   const first = g.starts[0] ?? map.steps[0];
   if (!first || !map.steps.some(isEffect)) return out;
   if (map.platform === 'n8n') {
-    if (!map.settings.errorFlow && !map.steps.some((s) => s.onError === 'branch')) {
+    if (
+      !map.settings.errorFlow &&
+      !map.steps.some((s) => s.onError === 'branch' && g.next.has(s.id)) &&
+      !somebodyWaits(g)
+    ) {
       out.push({
         rule: 'no-error-path',
         step: first.id,

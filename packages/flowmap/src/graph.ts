@@ -75,7 +75,17 @@ export function isEffect(s: Step): boolean {
   if (s.kind === 'write' || s.kind === 'send') return true;
   if (s.kind !== 'call') return false;
   const method = String(s.params['method'] ?? s.params['requestMethod'] ?? 'GET').toUpperCase();
-  return method !== 'GET' && method !== 'HEAD';
+  return method !== 'GET' && method !== 'HEAD' && !onlyAsks(s);
+}
+
+/** Many services take questions as a POST: language models, scrapers, converters, searches, logins. */
+const ASKS =
+  /openai|mistral|generativelanguage|aiplatform|groq\.com|openrouter|perplexity|cohere|deepseek|x\.ai|replicate|huggingface|elevenlabs|deepgram|assemblyai|dashscope|fal\.(?:ai|run)|stability\.ai|ollama|:11434|firecrawl|apify|serper|tavily|exa\.ai|scrap|crawl|browserless|brightdata|\/(?:v\d+\/)?(?:chat\/completions|completions|embeddings|responses|v1\/messages|images\/generations|audio\/\w+|transcri\w*|generate\w*|predict|infer\w*|rerank|search|query|lookup|convert|screenshot|ocr|parse|extract|analy[sz]e|classify|translate|validate|verify|check|token|oauth\w*|login|auth\w*|sessions?)(?:$|[/?:"'}])/i;
+function onlyAsks(s: Step): boolean {
+  const url = String(s.params['url'] ?? s.params['requestUrl'] ?? '');
+  if (/graphql/i.test(url) || /"query"\s*:/.test(JSON.stringify(s.params)))
+    return !/\bmutation\b/.test(JSON.stringify(s.params)) && /graphql/i.test(url);
+  return ASKS.test(url);
 }
 
 export function wired(g: Graph, id: string, out: number): boolean {

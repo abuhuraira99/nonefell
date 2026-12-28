@@ -31,16 +31,25 @@ export async function openDesk(
   folder = mkdtempSync(join(tmpdir(), 'nonefell-')),
   vault = new Vault(randomBytes(32)),
 ): Promise<Desk> {
-  port += 1;
-  const running = await serve({
-    folder,
-    port,
-    vault,
-    now: () => town.clock.now,
-    fetch: town.fetch,
-    setupCode: 'letmein',
-    wait: async (ms) => void (town.clock.now += ms),
-  });
+  const start = async (tries: number): Promise<Running> => {
+    port += 1;
+    try {
+      return await serve({
+        folder,
+        port,
+        vault,
+        now: () => town.clock.now,
+        fetch: town.fetch,
+        setupCode: 'letmein',
+        wait: async (ms) => void (town.clock.now += ms),
+      });
+    } catch (e) {
+      // Another test may sit on this port.
+      if (tries === 0 || (e as { code?: string }).code !== 'EADDRINUSE') throw e;
+      return start(tries - 1);
+    }
+  };
+  const running = await start(20);
   const url = `http://127.0.0.1:${port}`;
   const desk: Desk = {
     town,

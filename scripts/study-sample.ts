@@ -1,9 +1,16 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** Draws 150 workflows with a fixed seed and writes each as a short card to read. */
+/**
+ * Draws workflows with a fixed seed and writes each as a short card to read.
+ *
+ *   node scripts/study-sample.ts           the first 150
+ *   node scripts/study-sample.ts second    the next 60, for the rules after they were improved
+ */
 const FROM = join('local', 'study');
-const SIZE = 150;
+const second = process.argv[2] === 'second';
+const [START, SIZE] = second ? [150, 60] : [0, 150];
+const CARDS = second ? 'cards2' : 'cards';
 let seed = 20261228;
 const next = (): number => {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
@@ -32,8 +39,8 @@ const KEEP = [
   'executeOnce',
   'retryOnFail',
 ];
-mkdirSync(join(FROM, 'cards'), { recursive: true });
-const sample = files.slice(0, SIZE);
+mkdirSync(join(FROM, CARDS), { recursive: true });
+const sample = files.slice(START, START + SIZE);
 sample.forEach((f, i) => {
   const flow = JSON.parse(readFileSync(join(FROM, 'files', f), 'utf8')) as {
     nodes: Json[];
@@ -57,9 +64,9 @@ sample.forEach((f, i) => {
     ),
   );
   writeFileSync(
-    join(FROM, 'cards', `${String(i + 1).padStart(3, '0')}.txt`),
+    join(FROM, CARDS, `${String(i + 1).padStart(3, '0')}.txt`),
     `Steps\n${lines.join('\n')}\n\nConnections\n${links.join('\n')}\n\nSettings ${JSON.stringify(flow.settings ?? {})}\n`,
   );
 });
-writeFileSync(join(FROM, 'sample.json'), JSON.stringify(sample));
+writeFileSync(join(FROM, second ? 'sample2.json' : 'sample.json'), JSON.stringify(sample));
 console.log(sample.length, 'cards');
