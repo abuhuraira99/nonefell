@@ -238,3 +238,8 @@ textarea {
     display: none;
   }
 }
+/* Every line in every drawing ends and bends round, unless it says otherwise. */
+svg {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

@@ -1,4 +1,5 @@
 import { writeFileSync } from 'node:fs';
+import { Trouble } from '@nonefell/connectors';
 import { Rng } from '../packages/world/src/index.ts';
 import { approve, carryOn } from '../packages/service/src/put-back.ts';
 import { look } from '../packages/service/src/watch.ts';
@@ -95,7 +96,8 @@ async function town(seed: number, network: Network, tally: Tally): Promise<void>
       let state = 'first';
       while (state === 'first' || state === 'rest') {
         await carryOn(store, replay, desk.running.watcher).catch((e: unknown) => {
-          if (!(e instanceof PowerCut)) throw e;
+          // The service treats an unreachable place the same way, and goes on in its next round.
+          if (!(e instanceof PowerCut) && !(e instanceof Trouble)) throw e;
         });
         state = store.db.one<{ state: string }>(
           'SELECT state FROM replays WHERE id = ?',

@@ -1,0 +1,29 @@
+name: A record it missed, or blamed wrongly
+description: Nonefell didn't notice a lost record, or named the wrong step or cause
+labels: [engine]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out customer data, keys and addresses. Names of steps and fields are enough.
+  - type: input
+    id: platform
+    attributes:
+      label: Platform and version
+      placeholder: n8n 2.49, self-hosted
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened to the record
+      description: Which step it reached, and what arrived or didn't
+    validations:
+      required: true
+  - type: textarea
+    id: said
+    attributes:
+      label: What Nonefell said
+  - type: textarea
+    id: file
+    attributes:
+      label: A small workflow file that shows it, if you can share one
