@@ -824,7 +824,7 @@
     font-size: 15px;
   }
   .letters b {
-    color: var(--draw-b);
+    color: color-mix(in oklch, var(--sheet), var(--ink) 20%);
   }
   .thanks {
     top: auto;

@@ -25,7 +25,7 @@ test('the whole showpiece works from the keyboard, without movement', async ({ b
   await expect(page.locator('.show')).toHaveAttribute('data-phase', 'found', { timeout: 20_000 });
   await page.locator('.goods button').first().focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(/#\d+|never arrived/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('still waiting');
   await page.keyboard.press('Escape');
   await expect(page.locator('.show')).toBeVisible();
 });
