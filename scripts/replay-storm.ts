@@ -1,3 +1,4 @@
+import { fork } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { Trouble } from '@nonefell/connectors';
 import { Rng } from '../packages/world/src/index.ts';
@@ -19,6 +20,7 @@ class PowerCut extends Error {}
 
 const wanted = Number(process.argv[2] ?? 10_000);
 const PER_TOWN = 250;
+const PARTS = 4;
 type Network = 'usual' | 'hostile';
 
 interface Tally {
@@ -164,26 +166,46 @@ const empty = (): Tally => ({
   failed: 0,
   notPlanned: 0,
 });
-const started = Date.now();
-const results: Record<Network, Tally> = { usual: empty(), hostile: empty() };
-for (const network of ['usual', 'hostile'] as const) {
-  const share = network === 'usual' ? wanted : wanted / 5;
-  for (let seed = 1; results[network].records < share; seed += 1) {
-    await town(seed + (network === 'hostile' ? 5_000 : 0), network, results[network]);
-    if (seed % 5 === 0)
-      console.log(
-        network,
-        results[network].records,
-        'records',
-        results[network].cuts,
-        'cuts',
-        results[network].doubles,
-        'doubles',
-        Math.round((Date.now() - started) / 1000),
-        's',
-      );
-  }
+/** Every town has its own seed, so the work can be shared out and still be the same work. */
+const jobs = (['usual', 'hostile'] as const).flatMap((network) =>
+  Array.from(
+    { length: Math.ceil((network === 'usual' ? wanted : wanted / 5) / PER_TOWN) },
+    (_, i) => ({
+      network,
+      seed: i + 1 + (network === 'hostile' ? 5_000 : 0),
+    }),
+  ),
+);
+type Results = Record<Network, Tally>;
+const part = process.argv[3];
+if (part !== undefined) {
+  const mine: Results = { usual: empty(), hostile: empty() };
+  for (const [i, j] of jobs.entries())
+    if (i % PARTS === Number(part)) await town(j.seed, j.network, mine[j.network]);
+  process.send?.(mine);
+  process.disconnect();
+  await new Promise(() => undefined);
 }
+const results: Results = { usual: empty(), hostile: empty() };
+await Promise.all(
+  Array.from(
+    { length: PARTS },
+    (_, i) =>
+      new Promise<void>((ok, no) => {
+        let got = false;
+        const child = fork(import.meta.filename, [String(wanted), String(i)]);
+        child.on('message', (m) => {
+          got = true;
+          for (const network of ['usual', 'hostile'] as const)
+            for (const [k, v] of Object.entries((m as Results)[network]))
+              results[network][k as keyof Tally] += v;
+          child.kill();
+          ok();
+        });
+        child.on('exit', () => got || no(new Error(`Part ${i} stopped early`)));
+      }),
+  ),
+);
 const n = (x: number): string => x.toLocaleString('en-US');
 const row = (name: string, f: (t: Tally) => number): string =>
   `| ${name} | ${n(f(results.usual))} | ${n(f(results.hostile))} |`;

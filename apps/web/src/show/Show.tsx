@@ -65,6 +65,7 @@ export function Show() {
             threads,
             how,
             empty,
+            box.width >= 720 && box.width < 1000,
           )
         : null,
     [week, threads, box, how, empty],
@@ -428,12 +429,25 @@ export function Show() {
             value={how}
             onPick={arrange}
             choices={[
-              { id: 'carry', words: lost.length > 0 ? 'Where did they fall?' : 'The whole way' },
+              {
+                id: 'carry',
+                words:
+                  lost.length === 0
+                    ? 'The whole way'
+                    : box.width < 720
+                      ? 'Where?'
+                      : 'Where did they fall?',
+              },
               ...(week?.loss.raw.shared[0]
-                ? [{ id: 'share' as const, words: 'What do they share?' }]
+                ? [
+                    {
+                      id: 'share' as const,
+                      words: box.width < 720 ? 'Shared?' : 'What do they share?',
+                    },
+                  ]
                 : []),
               { id: 'when', words: 'When?' },
-              { id: 'long', words: 'How long did each take?' },
+              { id: 'long', words: box.width < 720 ? 'How long?' : 'How long did each take?' },
             ]}
           />
           {(how !== 'carry' || lost.length === 0) && <p class="aside">{ASIDE[how]}</p>}

@@ -63,15 +63,21 @@ export function layPlace(
   const narrow = width < 720;
   // Where nothing hangs, the ground sinks and leaves the room to the threads.
   const share =
-    empty || how === 'when' || how === 'long'
-      ? 0.7
-      : how === 'share'
-        ? narrow
-          ? 0.5
-          : 0.58
-        : narrow
-          ? 0.42
-          : 0.5;
+    empty && how === 'carry'
+      ? narrow
+        ? 0.55
+        : 0.62
+      : empty || how === 'when' || how === 'long'
+        ? 0.7
+        : how === 'share'
+          ? narrow
+            ? 0.5
+            : 0.58
+          : narrow
+            ? 0.42
+            : free
+              ? 0.4
+              : 0.5;
   const ground = Math.round(height * share);
   const { steps } = field;
   const typical = Array.from({ length: steps }, (_, k) => {
@@ -133,7 +139,7 @@ function hooksFor(
   const right = free ? width - 40 : width - Math.max(400, width * 0.3);
   const left = Math.max(28, width * 0.034) + 52;
   const count = 7;
-  const short = height < 640;
+  const short = height < 640 || free;
   const deep = short ? 92 : Math.min(150, (height - ground) * 0.36);
   return Array.from({ length: count }, (_, j) => [
     left + ((right - left - 40) / (count - 1)) * j,

@@ -1,257 +1,197 @@
 {
- "summary": {
-  "seen": 1936,
-  "gathered": 111,
-  "used": 834,
+  "summary": {
+    "seen": 1936,
+    "gathered": 111,
+    "used": 834,
+    "flows": 2376,
+    "authors": 759,
+    "at": "2026-12-28"
+  },
   "flows": 2376,
-  "authors": 759,
-  "at": "2026-12-28"
- },
- "flows": 2376,
- "steps": 13.357744107744107,
- "silent": 1563,
- "silentInSample": 91,
- "sample": 150,
- "agreement": [
-  {
-   "label": "hidden-error",
-   "same": 20,
-   "of": 20
-  },
-  {
-   "label": "error-in-success",
-   "same": 20,
-   "of": 20
-  },
-  {
-   "label": "first-page-only",
-   "same": 20,
-   "of": 20
-  },
-  {
-   "label": "empty-ends-flow",
-   "same": 20,
-   "of": 20
-  },
-  {
-   "label": "filter-without-else",
-   "same": 20,
-   "of": 20
-  },
-  {
-   "label": "switch-without-rest",
-   "same": 20,
-   "of": 20
-  },
-  {
-   "label": "one-stops-all",
-   "same": 19,
-   "of": 20
-  },
-  {
-   "label": "code-swallows",
-   "same": 20,
-   "of": 20
-  },
-  {
-   "label": "typed-expression",
-   "same": 20,
-   "of": 20
-  },
-  {
-   "label": "no-error-path",
-   "same": 19,
-   "of": 20
+  "steps": 13.357744107744107,
+  "silent": 1563,
+  "silentInSample": 91,
+  "sample": 150,
+  "agreement": [
+    {
+      "label": "hidden-error",
+      "same": 20,
+      "of": 20
+    },
+    {
+      "label": "error-in-success",
+      "same": 20,
+      "of": 20
+    },
+    {
+      "label": "first-page-only",
+      "same": 20,
+      "of": 20
+    },
+    {
+      "label": "empty-ends-flow",
+      "same": 20,
+      "of": 20
+    },
+    {
+      "label": "filter-without-else",
+      "same": 20,
+      "of": 20
+    },
+    {
+      "label": "switch-without-rest",
+      "same": 20,
+      "of": 20
+    },
+    {
+      "label": "one-stops-all",
+      "same": 19,
+      "of": 20
+    },
+    {
+      "label": "code-swallows",
+      "same": 20,
+      "of": 20
+    },
+    {
+      "label": "typed-expression",
+      "same": 20,
+      "of": 20
+    },
+    {
+      "label": "no-error-path",
+      "same": 19,
+      "of": 20
+    }
+  ],
+  "scores": [
+    {
+      "label": "hidden-error",
+      "labelled": 29,
+      "said": 13,
+      "hit": 12,
+      "precision": 0.9230769230769231,
+      "precisionRange": [0.6668546607175265, 0.9862899336203037],
+      "recall": 0.41379310344827586,
+      "recallRange": [0.2551293527964552, 0.5926247152148476]
+    },
+    {
+      "label": "error-in-success",
+      "labelled": 30,
+      "said": 46,
+      "hit": 27,
+      "precision": 0.5869565217391305,
+      "precisionRange": [0.4433924238701789, 0.7171160670289898],
+      "recall": 0.9,
+      "recallRange": [0.7437855868473339, 0.9654007400402839]
+    },
+    {
+      "label": "first-page-only",
+      "labelled": 18,
+      "said": 13,
+      "hit": 8,
+      "precision": 0.6153846153846154,
+      "precisionRange": [0.35522480972268555, 0.8229055341876319],
+      "recall": 0.4444444444444444,
+      "recallRange": [0.24559231101389126, 0.6628393057174837]
+    },
+    {
+      "label": "empty-ends-flow",
+      "labelled": 12,
+      "said": 25,
+      "hit": 8,
+      "precision": 0.32,
+      "precisionRange": [0.17204987516891143, 0.5159008626542329],
+      "recall": 0.6666666666666666,
+      "recallRange": [0.3906175873976139, 0.8618821601026385]
+    },
+    {
+      "label": "filter-without-else",
+      "labelled": 28,
+      "said": 26,
+      "hit": 25,
+      "precision": 0.9615384615384616,
+      "precisionRange": [0.811068230080416, 0.9931781910230102],
+      "recall": 0.8928571428571429,
+      "recallRange": [0.7280377463234293, 0.9628823079452005]
+    },
+    {
+      "label": "switch-without-rest",
+      "labelled": 14,
+      "said": 17,
+      "hit": 11,
+      "precision": 0.6470588235294118,
+      "precisionRange": [0.4129996672121182, 0.826905138560951],
+      "recall": 0.7857142857142857,
+      "recallRange": [0.5241027622679172, 0.9242875166308363]
+    },
+    {
+      "label": "one-stops-all",
+      "labelled": 31,
+      "said": 25,
+      "hit": 13,
+      "precision": 0.52,
+      "precisionRange": [0.334982179531473, 0.6996899607103998],
+      "recall": 0.41935483870967744,
+      "recallRange": [0.26415303073549257, 0.5923403564797902]
+    },
+    {
+      "label": "code-swallows",
+      "labelled": 14,
+      "said": 21,
+      "hit": 10,
+      "precision": 0.47619047619047616,
+      "precisionRange": [0.28343712296762946, 0.6763078209973324],
+      "recall": 0.7142857142857143,
+      "recallRange": [0.4535045882751561, 0.882788120898909]
+    },
+    {
+      "label": "typed-expression",
+      "labelled": 6,
+      "said": 4,
+      "hit": 2,
+      "precision": 0.5,
+      "precisionRange": [0.15003570882017148, 0.8499642911798285],
+      "recall": 0.3333333333333333,
+      "recallRange": [0.09676933255921683, 0.7000116786584712]
+    },
+    {
+      "label": "no-error-path",
+      "labelled": 92,
+      "said": 104,
+      "hit": 82,
+      "precision": 0.7884615384615384,
+      "precisionRange": [0.7004227763289637, 0.8559487908584666],
+      "recall": 0.8913043478260869,
+      "recallRange": [0.8113604211480862, 0.9398791241015757]
+    }
+  ],
+  "counts": {
+    "no-error-path": 1602,
+    "accepted-not-delivered": 922,
+    "error-in-success": 723,
+    "one-stops-all": 451,
+    "repeat-doubles": 406,
+    "filter-without-else": 373,
+    "empty-ends-flow": 370,
+    "code-swallows": 333,
+    "retry-doubles": 318,
+    "hidden-error": 307,
+    "first-only": 267,
+    "no-time-zone": 255,
+    "answers-first": 239,
+    "first-page-only": 235,
+    "switch-without-rest": 210,
+    "code-returns-nothing": 141,
+    "typed-expression": 130,
+    "wiped-fields": 85,
+    "merge-by-order": 66,
+    "no-record-kept": 59,
+    "cut-off": 42,
+    "error-path-open": 42,
+    "missing-step": 38,
+    "switched-off": 37,
+    "switch-open-path": 37,
+    "merge-drops": 8
   }
- ],
- "scores": [
-  {
-   "label": "hidden-error",
-   "labelled": 29,
-   "said": 13,
-   "hit": 12,
-   "precision": 0.9230769230769231,
-   "precisionRange": [
-    0.6668546607175265,
-    0.9862899336203037
-   ],
-   "recall": 0.41379310344827586,
-   "recallRange": [
-    0.2551293527964552,
-    0.5926247152148476
-   ]
-  },
-  {
-   "label": "error-in-success",
-   "labelled": 30,
-   "said": 46,
-   "hit": 27,
-   "precision": 0.5869565217391305,
-   "precisionRange": [
-    0.4433924238701789,
-    0.7171160670289898
-   ],
-   "recall": 0.9,
-   "recallRange": [
-    0.7437855868473339,
-    0.9654007400402839
-   ]
-  },
-  {
-   "label": "first-page-only",
-   "labelled": 18,
-   "said": 13,
-   "hit": 8,
-   "precision": 0.6153846153846154,
-   "precisionRange": [
-    0.35522480972268555,
-    0.8229055341876319
-   ],
-   "recall": 0.4444444444444444,
-   "recallRange": [
-    0.24559231101389126,
-    0.6628393057174837
-   ]
-  },
-  {
-   "label": "empty-ends-flow",
-   "labelled": 12,
-   "said": 25,
-   "hit": 8,
-   "precision": 0.32,
-   "precisionRange": [
-    0.17204987516891143,
-    0.5159008626542329
-   ],
-   "recall": 0.6666666666666666,
-   "recallRange": [
-    0.3906175873976139,
-    0.8618821601026385
-   ]
-  },
-  {
-   "label": "filter-without-else",
-   "labelled": 28,
-   "said": 26,
-   "hit": 25,
-   "precision": 0.9615384615384616,
-   "precisionRange": [
-    0.811068230080416,
-    0.9931781910230102
-   ],
-   "recall": 0.8928571428571429,
-   "recallRange": [
-    0.7280377463234293,
-    0.9628823079452005
-   ]
-  },
-  {
-   "label": "switch-without-rest",
-   "labelled": 14,
-   "said": 17,
-   "hit": 11,
-   "precision": 0.6470588235294118,
-   "precisionRange": [
-    0.4129996672121182,
-    0.826905138560951
-   ],
-   "recall": 0.7857142857142857,
-   "recallRange": [
-    0.5241027622679172,
-    0.9242875166308363
-   ]
-  },
-  {
-   "label": "one-stops-all",
-   "labelled": 31,
-   "said": 25,
-   "hit": 13,
-   "precision": 0.52,
-   "precisionRange": [
-    0.334982179531473,
-    0.6996899607103998
-   ],
-   "recall": 0.41935483870967744,
-   "recallRange": [
-    0.26415303073549257,
-    0.5923403564797902
-   ]
-  },
-  {
-   "label": "code-swallows",
-   "labelled": 14,
-   "said": 21,
-   "hit": 10,
-   "precision": 0.47619047619047616,
-   "precisionRange": [
-    0.28343712296762946,
-    0.6763078209973324
-   ],
-   "recall": 0.7142857142857143,
-   "recallRange": [
-    0.4535045882751561,
-    0.882788120898909
-   ]
-  },
-  {
-   "label": "typed-expression",
-   "labelled": 6,
-   "said": 4,
-   "hit": 2,
-   "precision": 0.5,
-   "precisionRange": [
-    0.15003570882017148,
-    0.8499642911798285
-   ],
-   "recall": 0.3333333333333333,
-   "recallRange": [
-    0.09676933255921683,
-    0.7000116786584712
-   ]
-  },
-  {
-   "label": "no-error-path",
-   "labelled": 92,
-   "said": 104,
-   "hit": 82,
-   "precision": 0.7884615384615384,
-   "precisionRange": [
-    0.7004227763289637,
-    0.8559487908584666
-   ],
-   "recall": 0.8913043478260869,
-   "recallRange": [
-    0.8113604211480862,
-    0.9398791241015757
-   ]
-  }
- ],
- "counts": {
-  "no-error-path": 1602,
-  "accepted-not-delivered": 922,
-  "error-in-success": 723,
-  "one-stops-all": 451,
-  "repeat-doubles": 406,
-  "filter-without-else": 373,
-  "empty-ends-flow": 370,
-  "code-swallows": 333,
-  "retry-doubles": 318,
-  "hidden-error": 307,
-  "first-only": 267,
-  "no-time-zone": 255,
-  "answers-first": 239,
-  "first-page-only": 235,
-  "switch-without-rest": 210,
-  "code-returns-nothing": 141,
-  "typed-expression": 130,
-  "wiped-fields": 85,
-  "merge-by-order": 66,
-  "no-record-kept": 59,
-  "cut-off": 42,
-  "error-path-open": 42,
-  "missing-step": 38,
-  "switched-off": 37,
-  "switch-open-path": 37,
-  "merge-drops": 8
- }
 }

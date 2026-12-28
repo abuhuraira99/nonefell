@@ -979,3 +979,32 @@
     top: calc(90px + var(--ground) + 96px);
   }
 }
+@media (max-width: 999px) and (min-width: 720px) {
+  .show:not([data-phase='log']) .say {
+    right: 466px;
+  }
+  .show:not([data-phase='log']) .say h1 {
+    font-size: 28px;
+  }
+  .story {
+    top: auto;
+    bottom: 104px;
+    left: 40px;
+    right: 40px;
+    width: auto;
+  }
+  .goods li:nth-child(n + 6) span {
+    display: block;
+  }
+  .clash dl {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 719px) {
+  .show[data-phase='log'] .say p {
+    display: none;
+  }
+  .show[data-phase='log'] .say h1 span:last-child::after {
+    content: ' Find them.';
+  }
+}
