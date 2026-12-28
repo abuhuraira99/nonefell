@@ -96,6 +96,17 @@ export const Waiting = ({ words = 'One moment' }: { words?: string }) => (
   </div>
 );
 
+/** A heading that takes the focus when what was there before is gone. */
+export function Arrived({ children }: { children: ComponentChildren }) {
+  const e = useRef<HTMLHeadingElement>(null);
+  useEffect(() => e.current?.focus({ preventScroll: true }), []);
+  return (
+    <h2 ref={e} tabIndex={-1}>
+      {children}
+    </h2>
+  );
+}
+
 /** "3 minutes ago" */
 export function since(t: number, now: number): string {
   const m = Math.round((now - t) / 60_000);

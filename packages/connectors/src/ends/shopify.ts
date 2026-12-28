@@ -15,7 +15,7 @@ const VERSION = '2026-10';
 export const shopify: End = {
   id: 'shopify',
   name: 'Shopify orders',
-  tried: 'stand-in',
+  tried: 'real',
   readOnly: 'read_orders',
   settleMs: 5_000,
   settings: [
@@ -24,7 +24,7 @@ export const shopify: End = {
       name: 'clientId',
       label: 'Client ID',
       optional: true,
-      help: 'From the Dev Dashboard, for your own shops',
+      help: 'From the Dev Dashboard, for your own shops. The app also has to ask for protected customer data, under Settings, Access requests',
     },
     { name: 'clientSecret', label: 'Client secret', secret: true, optional: true },
     {
@@ -44,7 +44,7 @@ export const shopify: End = {
         pageInfo { hasNextPage endCursor }
         nodes {
           id name email createdAt updatedAt displayFinancialStatus sourceName test cancelledAt
-          customer { firstName lastName }
+          billingAddress { firstName lastName }
           totalPriceSet { shopMoney { amount currencyCode } }
           subtotalPriceSet { shopMoney { amount } }
           lineItems(first: 100) { nodes { sku title quantity } }
@@ -74,7 +74,8 @@ export const shopify: End = {
 function tidy(n: Json): Json {
   const money = (v: unknown): string | undefined =>
     (v as { shopMoney?: { amount?: string } } | null)?.shopMoney?.amount;
-  const customer = n['customer'] as { firstName?: string; lastName?: string } | null;
+  // The customer field needs a second permission, read_customers. The address doesn't.
+  const customer = n['billingAddress'] as { firstName?: string; lastName?: string } | null;
   return {
     number: n['name'],
     email: n['email'],
@@ -110,6 +111,11 @@ async function call(s: Settings, ask: Ask, query: string, variables: Json): Prom
   // GraphQL says 200 even when it says no. That is exactly the trap this product is about.
   if (answer.errors?.length) {
     const code = answer.errors[0]?.extensions?.code;
+    if (/not approved to access/i.test(answer.errors[0]?.message ?? ''))
+      throw new Trouble(
+        'login',
+        'Shopify doesn’t show orders to this app yet. In the Dev Dashboard open the app, then Settings, Access requests, Protected customer data. Choose customer data, names and email',
+      );
     if (code === 'THROTTLED')
       throw new Trouble('limit', 'Shopify asked to slow down', ask.now() + 5_000);
     throw new Trouble(

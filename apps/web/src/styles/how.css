@@ -289,3 +289,17 @@
     grid-row: span 2;
   }
 }
+/* What is far below is laid out when it comes near. */
+.rows-of section,
+.how-page > .slate:not(.scene),
+.pair-of {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
+@media print {
+  .rows-of section,
+  .how-page > .slate,
+  .pair-of {
+    content-visibility: visible;
+  }
+}

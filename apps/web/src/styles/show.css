@@ -649,7 +649,7 @@
     color: var(--sheet);
   }
   .letters b {
-    color: var(--draw-b);
+    color: color-mix(in oklch, var(--sheet), var(--ink) 20%);
   }
   .goods li:nth-child(n + 6) span {
     display: none;
@@ -930,4 +930,9 @@
   .ropes li {
     animation: none;
   }
+}
+/* Rows below the edge are drawn when somebody scrolls to them. */
+.runs li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 46px;
 }

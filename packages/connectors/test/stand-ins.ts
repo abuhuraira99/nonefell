@@ -273,7 +273,7 @@ export function shopifyService(): StandIn {
         createdAt: new Date(r.at).toISOString(),
         displayFinancialStatus: 'PAID',
         cancelledAt: null,
-        customer: null,
+        billingAddress: null,
         totalPriceSet: { shopMoney: { amount: String(r.row['total']), currencyCode: 'GBP' } },
         lineItems: { nodes: [] },
       }));

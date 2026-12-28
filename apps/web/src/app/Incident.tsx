@@ -7,7 +7,7 @@ import { Good, thingOf } from '../show/Goods.tsx';
 import { Dots } from './Dots.tsx';
 import { Homeward } from './Homeward.tsx';
 import { Walk } from './Walk.tsx';
-import { go, since, useLoad, useTask, Waiting, Wrong } from './kit.tsx';
+import { Arrived, go, since, useLoad, useTask, Waiting, Wrong } from './kit.tsx';
 
 const SURE = { sure: '', likely: 'Probably. ', possible: 'Perhaps. ' } as const;
 
@@ -264,11 +264,11 @@ function Rehearsal({
   return (
     <div class="slab rehearsal">
       <div class="main">
-        <h2>
+        <Arrived>
           {ready.length === 0
             ? 'None of these can be put back safely'
             : `This is what would be sent, ${count(sends)} ${sends === 1 ? 'thing' : 'things'} in all`}
-        </h2>
+        </Arrived>
         {plan.proof.length > 0 && (
           <p>
             The way each is made was tested on{' '}
@@ -419,7 +419,7 @@ function Going({
   return (
     <div class="slab going" data-over={over}>
       <div class="main" aria-live="polite">
-        <h2>
+        <Arrived>
           {r.state === 'nothing'
             ? 'Everything is there already'
             : over
@@ -431,7 +431,7 @@ function Going({
               : r.state === 'first'
                 ? 'The first one goes alone'
                 : `${done} of ${rows.length} are back`}
-        </h2>
+        </Arrived>
         <p>
           {r.note ??
             (over

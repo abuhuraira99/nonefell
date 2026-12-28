@@ -17,7 +17,7 @@ const API = 'https://sheets.googleapis.com/v4/spreadsheets';
 export const googleSheets: End = {
   id: 'google-sheets',
   name: 'Google Sheets',
-  tried: 'stand-in',
+  tried: 'real',
   readOnly: 'https://www.googleapis.com/auth/spreadsheets.readonly',
   settleMs: 3_000,
   settings: [

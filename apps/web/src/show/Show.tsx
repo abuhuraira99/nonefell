@@ -177,6 +177,11 @@ export function Show() {
   useEffect(() => {
     if (week && place && asked) follow();
   }, [week, place]);
+  // The pressed button is gone, so the keyboard goes on with the next one.
+  useEffect(() => {
+    if (known.current.threads && document.activeElement === document.body)
+      document.querySelector<HTMLElement>('.do .press')?.focus({ preventScroll: true });
+  }, [phase]);
   const toLog = (): void => {
     going.current += 1;
     settle.current = null;
@@ -237,6 +242,7 @@ export function Show() {
     harp?.ring(next, lost.includes(next));
   };
 
+  const runLog = useMemo(() => <Log log={log} />, [log]);
   const early = week?.records.find((r) => r.id === week.loss.records[0]);
   const trouble = week?.steps.findIndex((s) => s.id === week.loss.step) ?? -1;
 
@@ -479,7 +485,7 @@ export function Show() {
           inert={phase !== 'log'}
           aria-hidden={phase !== 'log'}
         >
-          <Log log={log} />
+          {runLog}
         </div>
         {phase === 'log' && <Letters week={week} on={phase === 'log'} />}
         <p class="hush">{week ? full(week.loss.because) : ''}</p>

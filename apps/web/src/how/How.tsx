@@ -132,15 +132,15 @@ const READS: readonly { how: string; list: readonly { name: string; kind: Machin
       { name: 'Any JSON address', kind: 'box' },
       { name: 'Postgres, embedded', kind: 'drawer' },
       { name: 'A file or an inbox', kind: 'post' },
+      { name: 'Google Sheets', kind: 'sheet' },
+      { name: 'HubSpot', kind: 'drawer' },
+      { name: 'Shopify, reading', kind: 'door' },
     ],
   },
   {
     how: 'Built from the documentation, and not tried on a live account yet',
     list: [
       { name: 'Make', kind: 'wheel' },
-      { name: 'Google Sheets', kind: 'sheet' },
-      { name: 'HubSpot', kind: 'drawer' },
-      { name: 'Shopify', kind: 'door' },
       { name: 'Airtable', kind: 'sheet' },
     ],
   },

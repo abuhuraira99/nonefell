@@ -6,7 +6,7 @@ const API = 'https://api.hubapi.com/crm/objects/2026-09';
 export const hubspot: End = {
   id: 'hubspot',
   name: 'HubSpot',
-  tried: 'stand-in',
+  tried: 'real',
   readOnly: 'crm.objects.<type>.read',
   settleMs: 15_000,
   settings: [

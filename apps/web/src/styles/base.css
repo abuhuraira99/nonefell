@@ -53,6 +53,9 @@ textarea {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
+[tabindex='-1']:focus-visible {
+  outline: none;
+}
 .hush {
   position: absolute;
   width: 1px;

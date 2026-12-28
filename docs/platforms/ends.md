@@ -37,6 +37,7 @@ Read on 28 December 2026.
 - Read: `orders(first:, after:, query: "updated_at:>'...'", sortKey: UPDATED_AT)` with `pageInfo { hasNextPage endCursor }`. https://shopify.dev/docs/api/admin-graphql/latest/queries/orders
 - `read_orders` covers the last 60 days. Older orders also need `read_all_orders`, which Shopify approves. https://shopify.dev/docs/api/usage/access-scopes
 - Key: apps are made in the Dev Dashboard. For your own stores, exchange client id and secret for a token. No token is shown in the admin. https://shopify.dev/docs/apps/build/authentication-authorization/client-credentials-grant
+- Found while testing on a dev store on 28 December 2026: with `read_orders` alone every order is refused with `ACCESS_DENIED`, until the app has declared protected customer data (Dev Dashboard, app, Settings, Access requests). On dev stores that needs no review. The `customer` field of an order also needs `read_customers`, so Nonefell takes the name from `billingAddress`.
 - Limits: Standard 100 points a second with a bucket of 2,000. Advanced 200 and 4,000. Plus 1,000 and 20,000. https://shopify.dev/docs/apps/build/apis/graphql-admin/rate-limits
 - Write safely: add `@idempotent(key: "...")` to mutations whose description says they accept it. Keys last **24 hours**, and after that the same key runs again. https://shopify.dev/docs/apps/build/apis/graphql-admin/implementing-idempotency
 - Other mutations have no such protection. Look the record up first.

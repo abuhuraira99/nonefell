@@ -6,6 +6,8 @@ import type { RunLog } from './ask.ts';
 export function Log({ log: week }: { log: RunLog | null }) {
   const [only, setOnly] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  // Enough for the first look. The rest is added while somebody scrolls.
+  const [many, setMany] = useState(28);
   const runs = useMemo(() => (week ? [...week.runs].reverse() : []), [week]);
   const days = useMemo(() => [...new Set(runs.map((r) => day(r.at)))].reverse(), [runs]);
   const slow = useMemo(() => Math.max(1, ...runs.map((r) => r.runMs)), [runs]);
@@ -48,9 +50,18 @@ export function Log({ log: week }: { log: RunLog | null }) {
           <b>0</b> failed
         </p>
       </div>
-      <ol class="runs" tabIndex={0} aria-label="Runs">
+      <ol
+        class="runs"
+        tabIndex={0}
+        aria-label="Runs"
+        onScroll={(e) => {
+          const o = e.currentTarget;
+          if (many < shown.length && o.scrollTop + o.clientHeight * 2 > o.scrollHeight)
+            setMany(many + 40);
+        }}
+      >
         {week
-          ? shown.map((r) => (
+          ? shown.slice(0, many).map((r) => (
               <li key={r.runId}>
                 <button
                   type="button"
