@@ -248,7 +248,7 @@ describe('the handover page', () => {
     const map = readFlow({ name: 'Orders to invoices', ...broken('switch-no-rest') });
     const page = handover(map, xray(map));
     expect(page.summary).toMatch(
-      /^When a call comes in, this flow sends a POST call in HTTP\. It has 3 steps\.$/,
+      /^When a call comes in, this flow sends data to 127\.0\.0\.1:5204\. It has 3 steps\.$/,
     );
     expect(page.steps[2]).toMatchObject({ name: 'Make invoice', branch: 'if “web”' });
     const text = handoverMarkdown(page);

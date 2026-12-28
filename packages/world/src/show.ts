@@ -97,7 +97,12 @@ export interface ShowLoss {
   } | null;
   readonly raw: Loss;
   /** The two sides that didn't meet: what the step wanted and what it got. */
-  readonly clash: { readonly wants: string; readonly want: string; readonly gets: string; readonly got: string };
+  readonly clash: {
+    readonly wants: string;
+    readonly want: string;
+    readonly gets: string;
+    readonly got: string;
+  };
 }
 
 export type PutBackEvent =
@@ -381,17 +386,42 @@ function clashOf(loss: Loss, map: FlowMap, step: string): ShowLoss['clash'] {
   const change = loss.culprit?.changes[0];
   const at = map.steps.find((s) => s.id === loss.step);
   if (cause.code === 'field-renamed' && rename) {
-    return { wants: `“${step}” looks for`, want: bare(rename.field!), gets: 'These orders bring', got: bare(rename.now!) };
+    return {
+      wants: `“${step}” looks for`,
+      want: bare(rename.field!),
+      gets: 'These orders bring',
+      got: bare(rename.now!),
+    };
   }
   if (cause.code === 'error-in-success') {
-    return { wants: `“${step}” asked for`, want: 'an invoice', gets: 'The answer was', got: cause.said ?? 'no' };
+    return {
+      wants: `“${step}” asked for`,
+      want: 'an invoice',
+      gets: 'The answer was',
+      got: cause.said ?? 'no',
+    };
   }
   if (cause.code === 'empty-ends-flow') {
-    return { wants: `“${step}” searched for`, want: value?.value ?? 'a match', gets: 'It found', got: 'nothing' };
+    return {
+      wants: `“${step}” searched for`,
+      want: value?.value ?? 'a match',
+      gets: 'It found',
+      got: 'nothing',
+    };
   }
   if (change?.before && change.after) {
-    return { wants: `“${step}” wants`, want: change.after, gets: 'These orders say', got: change.before };
+    return {
+      wants: `“${step}” wants`,
+      want: change.after,
+      gets: 'These orders say',
+      got: change.before,
+    };
   }
   const ways = at?.kind === 'switch' ? at.outs.filter((o) => o !== 'error') : [];
-  return { wants: `“${step}” knows`, want: ways.length > 0 ? ways.join(' and ') : 'something else', gets: 'These orders say', got: value?.value ?? 'something new' };
+  return {
+    wants: `“${step}” knows`,
+    want: ways.length > 0 ? ways.join(' and ') : 'something else',
+    gets: 'These orders say',
+    got: value?.value ?? 'something new',
+  };
 }

@@ -7,6 +7,11 @@ export default defineConfig({
   worker: { format: 'es' },
   build: {
     target: 'es2023',
-    rollupOptions: { input: { home: `${import.meta.dirname}/index.html` } },
+    rollupOptions: {
+      input: {
+        home: `${import.meta.dirname}/index.html`,
+        check: `${import.meta.dirname}/check/index.html`,
+      },
+    },
   },
 });

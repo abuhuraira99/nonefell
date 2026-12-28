@@ -92,16 +92,17 @@ function summary(start: Step | undefined, effects: readonly Step[], map: FlowMap
           : `When something new arrives in ${start.app}`;
   if (effects.length === 0)
     return `${begin}, this flow reads and prepares data. It doesn't write or send anything.`;
-  const does = [...new Set(effects.map((s) => `${s.action} in ${s.app}`))].map((t) =>
-    t.replace(/sends an? (email|message) in (?:Email|Gmail)/, 'sends an $1'),
-  );
+  const does = [
+    ...new Set(effects.map((s) => (s.kind === 'call' ? s.action : `${s.action} in ${s.app}`))),
+  ].map((t) => t.replace(/sends an? (email|message) in (?:Email|Gmail)/, 'sends an $1'));
   const more = does.length > 4 ? ` and ${does.length - 4} more things` : '';
   return `${begin}, this flow ${more ? `${does.slice(0, 4).join(', ')}${more}` : list(does)}. It has ${plural(map.steps.length, 'step')}.`;
 }
 
-function branchWords(from: Step, out: number): string {
+function branchWords(from: Step, out: number): string | undefined {
   const name = from.outs[out] ?? `path ${out + 1}`;
   if (name === 'error') return `if “${from.name}” fails`;
+  if (name === 'main' || name === 'kept') return undefined;
   if (from.outs[0] === 'true') {
     const words = rulesWords(rulesOf(from.params));
     return out === 0 ? `if ${words || 'yes'}` : `if not: ${words || 'no'}`;
@@ -110,7 +111,10 @@ function branchWords(from: Step, out: number): string {
 }
 
 function sentence(s: Step): string {
-  const text = INNER.has(s.kind) || s.kind === 'trigger' ? s.action : `${s.app}: ${s.action}`;
+  const text =
+    INNER.has(s.kind) || s.kind === 'trigger' || s.kind === 'call'
+      ? s.action
+      : `${s.app}: ${s.action}`;
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 

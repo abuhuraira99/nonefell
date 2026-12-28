@@ -1,0 +1,348 @@
+{
+  "name": "Orders to invoice, sheet and courier",
+  "active": true,
+  "nodes": [
+    {
+      "id": "new-order",
+      "name": "New order",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "orders",
+        "options": {}
+      }
+    },
+    {
+      "id": "is-paid",
+      "name": "Is paid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c",
+              "leftValue": "={{ $json.body.status }}",
+              "rightValue": "paid",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "find-customer",
+      "name": "Find customer",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "parameters": {
+        "resource": "contact",
+        "operation": "search",
+        "limit": 10
+      },
+      "credentials": {
+        "hubspotApi": {
+          "name": "HubSpot, shop account"
+        }
+      }
+    },
+    {
+      "id": "tidy-fields",
+      "name": "Tidy fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "number",
+              "value": "={{ $('New order').item.json.body.number }}",
+              "type": "string"
+            },
+            {
+              "id": "2",
+              "name": "total",
+              "value": "={{ $('New order').item.json.body.total }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": false
+      }
+    },
+    {
+      "id": "make-invoice",
+      "name": "Make invoice",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.ledgerly.example/invoices",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "order",
+              "value": "={{ $json.number }}"
+            },
+            {
+              "name": "email",
+              "value": "={{ $json.email }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true
+    },
+    {
+      "id": "add-to-sheet",
+      "name": "Add to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "parameters": {
+        "operation": "append",
+        "columns": {
+          "value": {
+            "Order": "={{ $('New order').item.json.body.number }}",
+            "Total": "={{ $('New order').item.json.body.total }}"
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google, office"
+        }
+      }
+    },
+    {
+      "id": "how-to-ship",
+      "name": "How to ship",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "c",
+                    "leftValue": "={{ $('New order').item.json.body.delivery }}",
+                    "rightValue": "courier",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "outputKey": "courier"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "c",
+                    "leftValue": "={{ $('New order').item.json.body.delivery }}",
+                    "rightValue": "pickup",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "outputKey": "pickup"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "book-courier",
+      "name": "Book courier",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "https://parcel.example/bookings",
+        "options": {}
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "send-receipt",
+      "name": "Send receipt",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "parameters": {
+        "toEmail": "={{ $('New order').item.json.body.email }}",
+        "subject": "=Your order {{ $('New order').item.json.body.number }}",
+        "text": "Hello {{ $json.name }}, thank you for your order."
+      },
+      "credentials": {
+        "smtp": {
+          "name": "Shop mail"
+        }
+      }
+    },
+    {
+      "id": "pickup-note",
+      "name": "Pickup note",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "parameters": {
+        "toEmail": "desk@shop.example",
+        "subject": "=Pickup {{ $('New order').item.json.body.number }}"
+      },
+      "credentials": {
+        "smtp": {
+          "name": "Shop mail"
+        }
+      }
+    },
+    {
+      "id": "s",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "parameters": {
+        "content": "Courier contract ends in March. Ask Leila before changing the booking step."
+      }
+    }
+  ],
+  "connections": {
+    "New order": {
+      "main": [
+        [
+          {
+            "node": "Is paid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is paid": {
+      "main": [
+        [
+          {
+            "node": "Find customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find customer": {
+      "main": [
+        [
+          {
+            "node": "Tidy fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tidy fields": {
+      "main": [
+        [
+          {
+            "node": "Make invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make invoice": {
+      "main": [
+        [
+          {
+            "node": "Add to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add to sheet": {
+      "main": [
+        [
+          {
+            "node": "How to ship",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "How to ship": {
+      "main": [
+        [
+          {
+            "node": "Book courier",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pickup note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Book courier": {
+      "main": [
+        [
+          {
+            "node": "Send receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

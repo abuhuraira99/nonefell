@@ -26,8 +26,11 @@ export function xray(map: FlowMap): Finding[] {
     }
   }
   found.push(...wholeFlow(g));
+  // Once is enough for what is true of every message.
+  const first = found.find((f) => f.rule === 'accepted-not-delivered');
+  const kept = found.filter((f) => f.rule !== 'accepted-not-delivered' || f === first);
   const order = { likely: 0, possible: 1, 'worth-knowing': 2 };
-  return found.sort(
+  return kept.sort(
     (a, b) =>
       order[a.likelihood] - order[b.likelihood] ||
       (g.depth.get(a.step) ?? 999) - (g.depth.get(b.step) ?? 999),
@@ -268,6 +271,9 @@ const oneStopsAll: RuleFn = (s, g) => {
         /getAll|getMany|read|search/i.test(String(u.params['operation'] ?? 'read'))),
   );
   if (!many) return null;
+  // The first step that can fail tells the story. The ones behind it would only repeat it.
+  if (before.some((u) => isEffect(u) && u.onError === 'stop' && upstream(g, u.id).includes(many)))
+    return null;
   return {
     rule: 'one-stops-all',
     step: s.id,

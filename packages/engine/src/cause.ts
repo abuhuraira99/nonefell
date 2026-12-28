@@ -842,9 +842,7 @@ function readerStep(graph: Graph | undefined): Step | undefined {
     (s) =>
       (s.kind === 'read' || s.kind === 'call') &&
       !s.disabled &&
-      upstream(graph, s.id).every(
-        (u) => ['trigger', 'shape', 'pass', 'code'].includes(u.kind),
-      ) &&
+      upstream(graph, s.id).every((u) => ['trigger', 'shape', 'pass', 'code'].includes(u.kind)) &&
       /schedule|manual|cron|interval/i.test(graph.starts[0]?.type ?? ''),
   );
 }

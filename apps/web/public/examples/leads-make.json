@@ -1,0 +1,192 @@
+{
+  "name": "Leads to CRM and sales",
+  "flow": [
+    {
+      "id": 1,
+      "module": "gateway:CustomWebHook",
+      "version": 1,
+      "parameters": {
+        "hook": 101,
+        "maxResults": 1
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0,
+          "name": "New lead"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "hubspotcrm:searchCRMObjects",
+      "version": 2,
+      "parameters": {
+        "__IMTCONN__": 12
+      },
+      "mapper": {
+        "limit": "10",
+        "email": "{{1.email}}"
+      },
+      "filter": {
+        "name": "Has email",
+        "conditions": [
+          [
+            {
+              "a": "{{1.email}}",
+              "o": "exist"
+            }
+          ]
+        ]
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0,
+          "name": "Known already?"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0,
+          "name": "Which team"
+        }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 4,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "parameters": {
+                "handleErrors": false
+              },
+              "mapper": {
+                "url": "https://crm.example/leads",
+                "method": "post"
+              },
+              "filter": {
+                "name": "Large",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{1.seats}}",
+                      "o": "number:greater",
+                      "b": "50"
+                    }
+                  ]
+                ]
+              },
+              "onerror": [
+                {
+                  "id": 9,
+                  "module": "builtin:Ignore"
+                }
+              ],
+              "metadata": {
+                "designer": {
+                  "x": 900,
+                  "y": -150,
+                  "name": "Create deal"
+                }
+              }
+            },
+            {
+              "id": 5,
+              "module": "slack:CreateMessage",
+              "version": 4,
+              "parameters": {
+                "__IMTCONN__": 13
+              },
+              "mapper": {
+                "text": "{{1.name}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1200,
+                  "y": -150,
+                  "name": "Tell sales"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 6,
+              "module": "google-sheets:addRow",
+              "version": 2,
+              "parameters": {
+                "__IMTCONN__": 14
+              },
+              "mapper": {
+                "values": {
+                  "0": "{{1.email}}"
+                }
+              },
+              "filter": {
+                "name": "Small",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{1.seats}}",
+                      "o": "number:less",
+                      "b": "50"
+                    }
+                  ]
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 900,
+                  "y": 150,
+                  "name": "Add to list"
+                }
+              }
+            },
+            {
+              "id": 7,
+              "module": "google-email:ActionSendEmail",
+              "version": 2,
+              "parameters": {
+                "__IMTCONN__": 15
+              },
+              "mapper": {
+                "to": "{{1.email}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1200,
+                  "y": 150,
+                  "name": "Welcome email"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "sequential": false,
+      "dlq": false,
+      "dataloss": false
+    },
+    "zone": "eu1.make.com"
+  }
+}

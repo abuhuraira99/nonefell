@@ -271,7 +271,11 @@ function describe(
   if (kind === 'filter')
     return `continues only when ${rulesWords(rulesOf(p)) || 'a condition is met'}`;
   if (kind === 'switch') return 'sends each record down one of several paths';
-  if (kind === 'call') return `sends a ${String(p['method'] ?? p['requestMethod'] ?? 'GET')} call`;
+  if (kind === 'call') {
+    const reads = /^(?:GET|HEAD)$/i.test(String(p['method'] ?? p['requestMethod'] ?? 'GET'));
+    const host = /https?:\/\/([^/{}$?\s'"]+)/.exec(String(p['url'] ?? p['endpoint'] ?? ''))?.[1];
+    return `${reads ? 'asks' : 'sends data to'} ${host ?? 'another service'}`;
+  }
   if (kind === 'loop')
     return `works through the records ${Number(p['batchSize'] ?? 1) > 1 ? `${p['batchSize']} at a time` : 'one by one'}`;
   if (kind === 'code') return 'runs a piece of code';

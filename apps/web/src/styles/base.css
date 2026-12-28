@@ -167,3 +167,65 @@ textarea {
     animation-duration: 0.01ms !important;
   }
 }
+
+.top {
+  position: absolute;
+  z-index: 5;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px clamp(20px, 3.4vw, 52px);
+}
+.top nav {
+  display: flex;
+  gap: 4px;
+}
+.top nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--pill);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.18s;
+}
+@media (hover: hover) {
+  .top nav a:hover {
+    background: var(--page-2);
+  }
+}
+
+.top {
+  color: var(--on-page);
+}
+.top nav a[aria-current='page'] {
+  background: var(--page-2);
+}
+.quiet {
+  background: var(--page-2);
+  color: var(--on-page);
+}
+/* On a sheet the quiet button is a tint. */
+.quiet.in {
+  background: var(--tint);
+  color: var(--ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .quiet:hover:not([disabled]) {
+    background: color-mix(in oklch, var(--page-2), white 14%);
+  }
+  .quiet.in:hover:not([disabled]) {
+    background: color-mix(in oklch, var(--tint), var(--line) 14%);
+  }
+}
+@media (max-width: 719px) {
+  .top nav a {
+    padding: 0 10px;
+  }
+  .top nav a:nth-child(n + 2) {
+    display: none;
+  }
+}

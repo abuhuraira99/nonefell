@@ -319,7 +319,18 @@ export const Good = ({ name, size = 48 }: { name: string; size?: number }) => (
 );
 
 /** The steps as small machines. They stand on the ground, and the threads bounce off their tops. */
-export type MachineKind = 'door' | 'gate' | 'printer' | 'sheet' | 'post' | 'drawer' | 'sign';
+export type MachineKind =
+  | 'door'
+  | 'gate'
+  | 'printer'
+  | 'sheet'
+  | 'post'
+  | 'drawer'
+  | 'sign'
+  | 'clock'
+  | 'box'
+  | 'knot'
+  | 'wheel';
 
 export const machineOf = (step: { app: string; name: string }): MachineKind => {
   if (/webhook|shop/i.test(step.app)) return 'door';
@@ -331,6 +342,52 @@ export const machineOf = (step: { app: string; name: string }): MachineKind => {
 };
 
 const MACHINES: Record<MachineKind, ComponentChildren> = {
+  clock: (
+    <>
+      <rect x="18" y="62" width="12" height="11" rx="4" fill={B} />
+      <rect x="50" y="62" width="12" height="11" rx="4" fill={B} />
+      <circle cx="40" cy="38" r="30" fill={N} />
+      <circle cx="40" cy="38" r="21" fill={W} />
+      {line('M40 26v13l8 5', N, 4.4)}
+      <circle cx="18" cy="11" r="7" fill={C} />
+      <circle cx="62" cy="11" r="7" fill={C} />
+    </>
+  ),
+  box: (
+    <>
+      <rect x="8" y="10" width="64" height="62" rx="13" fill={N} />
+      <rect x="15" y="17" width="50" height="36" rx="8" fill={A} />
+      {line('M31 28l-7 7 7 7M49 28l7 7-7 7', W, 4.4)}
+      <circle cx="26" cy="62.5" r="3.6" fill={C} />
+      <rect x="36" y="59.5" width="20" height="6" rx="3" fill={B} />
+    </>
+  ),
+  knot: (
+    <>
+      <path
+        d="M12 6h18v16c0 8 4 12 10 12s10-4 10-12V6h18v18c0 14-8 23-18 25v24H30V49C20 47 12 38 12 24Z"
+        fill={N}
+      />
+      <rect x="9" y="4" width="24" height="10" rx="5" fill={C} />
+      <rect x="47" y="4" width="24" height="10" rx="5" fill={W} />
+      <rect x="27" y="63" width="26" height="10" rx="5" fill={B} />
+    </>
+  ),
+  wheel: (
+    <>
+      <path d="M34 40 22 73h36L46 40Z" fill={B} />
+      <circle cx="40" cy="34" r="25" fill="none" stroke={N} stroke-width="9" />
+      {line('M40 13v42M19 34h42', N, 5)}
+      {[
+        [40, 9],
+        [65, 34],
+        [40, 59],
+        [15, 34],
+      ].map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r="7" fill={i % 2 ? C : W} />
+      ))}
+    </>
+  ),
   door: (
     <>
       <rect x="10" y="14" width="60" height="58" rx="9" fill={W} />
