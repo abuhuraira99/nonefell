@@ -4,7 +4,7 @@ import { makeHarp } from '../carry/sound.ts';
 import { Strings } from '../carry/strings.ts';
 import { count } from '../lib/words.ts';
 import { Long, Share, When } from './Answers.tsx';
-import { makeWeek, putBack, type Made } from './ask.ts';
+import { makeWeek, putBack, type Made, type RunLog } from './ask.ts';
 import { Good, Machine, machineOf } from './Goods.tsx';
 import { inksNow, layPlace, threadsOf, type Box } from './lay.ts';
 import { Letters, Thanks } from './Letters.tsx';
@@ -27,6 +27,8 @@ export function Show() {
   const [seed, setSeed] = useState(seedNow);
   const [week, setWeek] = useState<Made | null>(null);
   const [phase, setPhase] = useState<Phase>('log');
+  const [log, setLog] = useState<RunLog | null>(null);
+  const [asked, setAsked] = useState(false);
   const [how, setHow] = useState<Arrangement>('carry');
   const [back, setBack] = useState<readonly string[]>([]);
   const [seen, setSeen] = useState<number | null>(null);
@@ -74,9 +76,12 @@ export function Show() {
   useEffect(() => {
     let old = false;
     setWeek(null);
-    void makeWeek(seed, Math.floor(Date.now() / 60_000) * 60_000).then((w) => {
-      if (!old) setWeek(w);
-    });
+    setLog(null);
+    void makeWeek(seed, Math.floor(Date.now() / 60_000) * 60_000, (x) => !old && setLog(x)).then(
+      (w) => {
+        if (!old) setWeek(w);
+      },
+    );
     return () => {
       old = true;
     };
@@ -157,7 +162,10 @@ export function Show() {
   }, [week, phase, how, box]);
 
   const follow = (): void => {
-    if (!week || phase !== 'log') return;
+    if (phase !== 'log') return;
+    // Pressed before the engine was ready. It goes on by itself when it is.
+    setAsked(!week);
+    if (!week) return;
     const turn = (going.current += 1);
     counters.current = [];
     setPhase('follow');
@@ -166,6 +174,9 @@ export function Show() {
     };
     setTimeout(() => going.current === turn && strings.current?.follow(), calm() ? 0 : 420);
   };
+  useEffect(() => {
+    if (week && place && asked) follow();
+  }, [week, place]);
   const toLog = (): void => {
     going.current += 1;
     settle.current = null;
@@ -411,7 +422,7 @@ export function Show() {
 
         <div class="do">
           {phase === 'log' && (
-            <button class="press" type="button" onClick={follow} disabled={!week}>
+            <button class="press" type="button" onClick={follow} disabled={!log}>
               Follow the orders
             </button>
           )}
@@ -468,7 +479,7 @@ export function Show() {
           inert={phase !== 'log'}
           aria-hidden={phase !== 'log'}
         >
-          <Log week={week} />
+          <Log log={log} />
         </div>
         {phase === 'log' && <Letters week={week} on={phase === 'log'} />}
         <p class="hush">{week ? full(week.loss.because) : ''}</p>

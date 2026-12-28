@@ -1,9 +1,18 @@
 /* One set of names for the whole product. A scheme only fills them in. */
 @font-face {
   font-family: 'Nonefell Round';
-  src: url('/fonts/google-sans-flex-round.woff2') format('woff2');
+  src: url('/fonts/round-basic.woff2') format('woff2');
   font-weight: 400 800;
   font-display: swap;
+  unicode-range: U+20-7E, U+A0, U+B7, U+D7, U+2018-2019, U+201C-201D, U+2026;
+}
+/* Names from the rest of Europe. It is fetched only when one of them shows up. */
+@font-face {
+  font-family: 'Nonefell Round';
+  src: url('/fonts/round-more.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: swap;
+  unicode-range: U+A1-B6, U+B8-D6, U+D8-17F, U+2013-2014, U+2022, U+20AC, U+2190-2192, U+2264-2265;
 }
 
 :root {

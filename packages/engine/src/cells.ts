@@ -18,6 +18,11 @@ const LITERAL = /\{\{.*?\}\}|^=\{|\$json\b|\$node\b|\$\(['"]/;
 const NUMBER = /^[-+]?[$€£¥]?\s?\d{1,3}(?:,\d{3})+(?:\.\d+)?$|^[-+]?[$€£¥]?\s?\d+(?:\.\d+)?$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/;
 
+// eslint-disable-next-line no-control-regex
+const FOREIGN = /[^\x00-\x7f]/;
+/** Any gap that is more than one ordinary space. */
+const WIDE = /[^\S ]|\s\s/;
+
 export function kindOf(raw: unknown): CellKind {
   if (raw === null || raw === undefined) return 'empty';
   if (typeof raw === 'boolean') return 'flag';
@@ -27,9 +32,12 @@ export function kindOf(raw: unknown): CellKind {
   if (typeof raw === 'object') return Object.keys(raw).length === 0 ? 'empty' : 'object';
   const text = String(raw).trim();
   if (text === '') return 'empty';
-  if (JUNK.has(text.toLowerCase())) return 'junk';
-  if (LITERAL.test(text)) return 'literal';
-  if (isNumeric(text)) return 'number';
+  // Most values are plain words. They are told apart by a look at a letter or two.
+  const first = text.charCodeAt(0);
+  const digits = first < 58 || first === 163 || first === 165 || first === 8364;
+  if (digits && isNumeric(text)) return 'number';
+  if (text.length <= 15 && JUNK.has(text.toLowerCase())) return 'junk';
+  if ((text.includes('$') || text.includes('{')) && LITERAL.test(text)) return 'literal';
   return 'text';
 }
 
@@ -44,19 +52,21 @@ export function canonical(raw: unknown, as: Transform = 'same'): string {
   if (kind === 'empty') return '';
   if (kind === 'flag') return raw ? 'true' : 'false';
   if (kind === 'list' || kind === 'object') return stable(raw);
-  const text = String(raw).trim().normalize('NFKC');
+  const plain = String(raw).trim();
+  const text = FOREIGN.test(plain) ? plain.normalize('NFKC') : plain;
   if (as === 'digits') return text.replace(/\D/g, '');
   if (as === 'last-part') return canonical(text.split(/[/:#]/).pop() ?? '');
   if (kind === 'number') {
     const n = Number(text.replace(/[$€£¥,\s]/g, ''));
     return String(as === 'cents' ? Math.round(n) / 100 : n);
   }
-  if (ISO_DATE.test(text))
+  if (text.charCodeAt(4) === 45 && ISO_DATE.test(text))
     return text
       .replace(' ', 'T')
       .replace(/\.\d+/, '')
       .replace(/\+00:00$/, 'Z');
-  return text.toLowerCase().replace(/\s+/g, ' ');
+  const low = text.toLowerCase();
+  return WIDE.test(low) ? low.replace(/\s+/g, ' ') : low;
 }
 
 function stable(value: unknown): string {

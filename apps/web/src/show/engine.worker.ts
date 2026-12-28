@@ -1,4 +1,4 @@
-import { makeShow, type Show, type PutBackEvent } from '@nonefell/world';
+import { makeShow, type Show, type PutBackEvent, type RunLog } from '@nonefell/world';
 
 /** Runs the engine away from the page, so nothing stutters while it works. */
 let show: Show | undefined;
@@ -17,7 +17,9 @@ let args: [number, number] = [0, 0];
 onmessage = ({ data }: MessageEvent<Ask>) => {
   if (data.job === 'make') {
     args = [data.seed, data.now];
-    show = makeShow(data.seed, data.now);
+    show = makeShow(data.seed, data.now, undefined, (early: RunLog) =>
+      postMessage({ n: data.n, early }),
+    );
     const { putBack: _p, recount: _r, ...made } = show;
     postMessage({ n: data.n, out: JSON.parse(JSON.stringify(made)) as Made });
   } else if (data.job === 'back') {

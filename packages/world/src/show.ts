@@ -141,9 +141,28 @@ export interface Show {
   recount(): { landed: number; missing: number; doubled: number };
 }
 
+/** The bare run log of the week. It is ready long before anything has been followed. */
+export interface RunLog {
+  readonly shop: string;
+  readonly runs: readonly { readonly runId: string; readonly at: number; readonly runMs: number }[];
+}
+
 /** The showpiece: one invented week, followed by the real engine. */
-export function makeShow(seed: number, now: number, trouble?: Trouble): Show {
+export function makeShow(
+  seed: number,
+  now: number,
+  trouble?: Trouble,
+  first?: (log: RunLog) => void,
+): Show {
   const week = makeWeek(seed, { now, ...(trouble ? { trouble } : {}) });
+  first?.({
+    shop: week.shop,
+    runs: week.executions.map((e) => ({
+      runId: String(e.id),
+      at: Date.parse(e.startedAt),
+      runMs: Date.parse(e.stoppedAt!) - Date.parse(e.startedAt),
+    })),
+  });
   const print = demoPrinter(`show-${seed}`);
   const map = readFlow(week.versions.at(-1)!.file);
   const ends = ENDS.map((end) => ({ end, noun: NOUNS[end], rows: week.ends[end] }));

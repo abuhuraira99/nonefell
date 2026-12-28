@@ -80,7 +80,8 @@ export function sentence(p: Promise_): Phrase[] {
     out.push(
       { text: ', with the same ' },
       {
-        text: same.length > 3 ? `${shown.join(', ')} and ${same.length - 3} more` : joinWords(shown),
+        text:
+          same.length > 3 ? `${shown.join(', ')} and ${same.length - 3} more` : joinWords(shown),
         touch: { part: 'same' },
       },
     );

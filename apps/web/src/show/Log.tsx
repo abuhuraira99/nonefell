@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'preact/hooks';
 import { count, day, dayClock, took } from '../lib/words.ts';
-import type { Made } from './ask.ts';
+import type { RunLog } from './ask.ts';
 
 /** The run log as everyone knows it. Everything in it is true, and it doesn't help. */
-export function Log({ week }: { week: Made | null }) {
+export function Log({ log: week }: { log: RunLog | null }) {
   const [only, setOnly] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const runs = useMemo(() => (week ? [...week.records].reverse() : []), [week]);
+  const runs = useMemo(() => (week ? [...week.runs].reverse() : []), [week]);
   const days = useMemo(() => [...new Set(runs.map((r) => day(r.at)))].reverse(), [runs]);
   const slow = useMemo(() => Math.max(1, ...runs.map((r) => r.runMs)), [runs]);
   const shown = only === null ? runs : runs.filter((r) => day(r.at) === only);
@@ -29,7 +29,10 @@ export function Log({ week }: { week: Made | null }) {
                 >
                   <span class="ticks" aria-hidden="true">
                     {list.map((r) => (
-                      <i key={r.id} style={{ height: `${26 + 74 * Math.sqrt(r.runMs / slow)}%` }} />
+                      <i
+                        key={r.runId}
+                        style={{ height: `${26 + 74 * Math.sqrt(r.runMs / slow)}%` }}
+                      />
                     ))}
                   </span>
                   <span>

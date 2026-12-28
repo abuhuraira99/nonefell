@@ -330,7 +330,10 @@ function samePairs(
           const c = canonical(x, as);
           values.add(c);
           if (c !== '' && c === canonical(y, onRight(as))) hits += 1;
+          // Most pairs of fields have nothing to do with each other. A few rows show it.
+          else if (of - hits > pairs.length * 0.1) break;
         }
+        if (of - hits > pairs.length * 0.1) continue;
         if (of < Math.max(5, pairs.length * 0.5) || hits / of < 0.9) continue;
         // A constant agrees with every other constant. That proves nothing.
         if (values.size < Math.min(4, of * 0.2)) continue;
