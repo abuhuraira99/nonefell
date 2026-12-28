@@ -127,8 +127,9 @@ export function Show() {
         stamp(k, (counters.current[k] = Math.min(most.current, (counters.current[k] ?? 0) + 1))),
       hung: (i, x, y, lean) => {
         const e = goods.current.get(i);
-        if (e)
-          e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${(-lean * 26).toFixed(2)}deg)`;
+        if (!e) return;
+        e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        e.style.setProperty('--lean', `${(-lean * 34).toFixed(2)}deg`);
       },
     });
     strings.current = s;
@@ -275,9 +276,15 @@ export function Show() {
       >
         <div class="say" aria-live="polite">
           {phase === 'log' && (
-            <h1 key="log">
-              <span>200 runs. 200 successes.</span> <span>7 orders are missing. Find them.</span>
-            </h1>
+            <div key="log">
+              <h1>
+                <span>200 orders. 200 successes.</span> <span>7 never arrived.</span>
+              </h1>
+              <p>
+                Nonefell finds what n8n, Make and Zapier flows lose without an error, and puts it
+                back. Try it on this invented shop.
+              </p>
+            </div>
           )}
           {phase === 'follow' && <h1 key="follow">Following every order</h1>}
           {(phase === 'found' || phase === 'back') && week && early && (
@@ -287,21 +294,21 @@ export function Show() {
                   ? lost.length === week.loss.records.length
                     ? week.loss.headline
                     : `${lost.length} ${lost.length === 1 ? 'order is' : 'orders are'} still missing`
-                  : `Putting ${lost.length === 0 ? 'the last one' : `${lost.length} more`} back`}
+                  : `${back.length} of ${week.loss.records.length} are back`}
               </h1>
               <p>
                 {phase === 'found'
                   ? box.width < 720
                     ? full(week.loss.because)
-                    : `The first one fell on ${weekday(early.at)}, ${ago(week.now - early.at)} ago. Every run was green, so nobody was told.`
+                    : `The first one fell on ${weekday(early.at)}, ${ago(week.now - early.at)} ago. Every run said success, so nobody was told.`
                   : 'One at a time. Each place is looked at first, so nothing is made twice.'}
               </p>
             </div>
           )}
           {phase === 'landed' && (
             <div key="landed">
-              <h1>None fell.</h1>
-              <p>{count(week?.loss.records.length ?? 0)} orders put back, each of them once.</p>
+              <h1>All {count(week?.loss.records.length ?? 0)} are back</h1>
+              <p>Each got what was missing, once.</p>
             </div>
           )}
         </div>
@@ -403,6 +410,12 @@ export function Show() {
             )}
           </aside>
         )}
+        {week && phase === 'landed' && how === 'carry' && seen === null && (
+          <div class="mending">
+            <h2>So that the next one doesn’t fall</h2>
+            <p>{week.loss.mend}</p>
+          </div>
+        )}
         {week && (phase === 'back' || phase === 'landed') && <Thanks week={week} ids={back} />}
 
         <div
@@ -420,7 +433,7 @@ export function Show() {
                 ? [{ id: 'share' as const, words: 'What do they share?' }]
                 : []),
               { id: 'when', words: 'When?' },
-              { id: 'long', words: 'How long does it take?' },
+              { id: 'long', words: 'How long did each take?' },
             ]}
           />
           {(how !== 'carry' || lost.length === 0) && <p class="aside">{ASIDE[how]}</p>}
@@ -439,7 +452,7 @@ export function Show() {
           )}
           {phase === 'landed' && (
             <button class="press" type="button" onClick={another}>
-              Another week
+              Try another shop
             </button>
           )}
           {(phase === 'follow' || phase === 'found') && (
@@ -503,7 +516,7 @@ function touch(e: PointerEvent, strings: Strings | null, stage: HTMLElement | nu
 
 const ASIDE: Record<Arrangement, string> = {
   log: '',
-  carry: 'Each thread is one order. Run over them.',
+  carry: 'Each thread is one order.',
   share: 'The same threads, sorted by what they have in common.',
   when: 'Each stem is one order. The taller it is, the more it cost.',
   long: 'From coming in to the email going out.',

@@ -127,6 +127,72 @@ export function because(cause: Cause, names: Names): string {
   }
 }
 
+/** What to change in the flow, so that the next one doesn't fall as well. */
+export function mend(cause: Cause, names: Names): string {
+  const at = cause.step ? `“${names.step(cause.step)}”` : 'the flow';
+  const { one, many } = names.promise.noun;
+  const f = field(cause.field ?? '');
+  switch (cause.code) {
+    case 'filter-stops-them':
+      return `Look at the condition in ${at}, and lead the ${many} that don't match to a place where somebody sees them.`;
+    case 'field-renamed':
+      return cause.now
+        ? `Change ${f} to ${field(cause.now)} in ${at}.`
+        : `Find out what ${f} is called now, and use that in ${at}.`;
+    case 'error-in-success':
+      return `Add a check after ${at} that reads the answer, and try again later when it says no.`;
+    case 'empty-ends-flow':
+      return `Turn on “Always Output Data” in ${at}, and decide what should happen when nothing is found.`;
+    case 'one-stops-all':
+      return `Let ${at} go on with its error output, so that one bad ${one} steps aside.`;
+    case 'trigger-silent':
+      return 'Switch the flow on, and compare its address with the one the sender uses.';
+    case 'asleep':
+      return `Let the machine start by itself after a restart. ${cap(many)} that come in while it is off will always need this.`;
+    case 'login-expired':
+      return `Sign in again for ${at}.`;
+    case 'wrong-field':
+    case 'typed-expression':
+    case 'empty-body':
+      return `Correct what ${at} sends${cause.field ? ` as ${f}` : ''}.`;
+    case 'fields-wiped':
+      return `Let ${at} keep the other fields as well.`;
+    case 'hidden-error':
+      return `Set ${at} to use its error output, and lead that to a message.`;
+    case 'accepted-not-delivered':
+      return `Ask the other side of ${at} what became of them. It said yes.`;
+    case 'ran-twice':
+    case 'made-twice':
+      return `Drop repeats before ${at}, using the ID of the ${one}.`;
+    case 'half-made':
+      return `Let ${at} handle each line, and check at the end that all of them arrived.`;
+    case 'reader-sees-less':
+      return `Compare the rights and the filter of ${at} with what they were before.`;
+    case 'first-page-only':
+      return `Let ${at} read all pages.`;
+    case 'cut-off':
+      return `Take the limit out of ${at}, or let it run once for each ${one}.`;
+    case 'merge-drops':
+      return `Let ${at} keep the ones without a partner.`;
+    case 'code-drops':
+      return `Let the code in ${at} return them with a reason.`;
+    case 'taken-for-repeat':
+      return `Let ${at} compare by an ID that is never used twice.`;
+    case 'mixed-up':
+      return `Pair the ${many} at ${at} by a field they share, and not by their order.`;
+    case 'lost-zeros':
+    case 'rounded':
+      return `Pass ${f} on as text.`;
+    case 'cut-short':
+      return `Shorten ${f} yourself before ${at}, so that nothing important is cut off.`;
+    case 'reader-skips':
+      return `Let ${at} go on from the time of the last one, and not from a position.`;
+    default:
+      return `Look at ${at} before the next one comes in.`;
+  }
+}
+const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+
 /** What the lost ones have in common, as one sentence. */
 export function inCommon(s: Shared, names: Names): string {
   const { promise } = names;

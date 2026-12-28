@@ -11,6 +11,7 @@ import {
   headline,
   hear,
   inCommon,
+  mend,
   investigate,
   leaving,
   nextAct,
@@ -88,6 +89,8 @@ export interface ShowLoss {
   readonly records: readonly string[];
   readonly headline: string;
   readonly because: string;
+  /** What has to change in the flow, or the next one falls as well. */
+  readonly mend: string;
   readonly inCommon: string | null;
   readonly change: {
     readonly words: string;
@@ -265,6 +268,7 @@ export function makeShow(
       records: top.records,
       headline: headline(top, names),
       because: because(top.causes[0]!, names),
+      mend: mend(top.causes[0]!, names),
       inCommon: top.shared[0] ? inCommon(top.shared[0], names) : null,
       change: change
         ? {

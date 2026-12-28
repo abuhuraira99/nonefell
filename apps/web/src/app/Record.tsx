@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { clockFine, dayClock, tail } from '../lib/words.ts';
+import { clockFine, dayClock, plainTime, tail } from '../lib/words.ts';
 import { Path, type PathStep, type Value } from '../path/Path.tsx';
 import { Good, machineOf, thingOf } from '../show/Goods.tsx';
 import { Arrow } from '../show/Order.tsx';
@@ -27,7 +27,7 @@ const flat = (v: unknown, at = ''): [string, string][] =>
             ? 'empty'
             : typeof v === 'object'
               ? JSON.stringify(v)
-              : String(v),
+              : plainTime(String(v)),
         ],
       ];
 

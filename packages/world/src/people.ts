@@ -73,7 +73,7 @@ export const SHOPS: readonly Shop[] = [
       ['Beeswax candle', 18],
       ['Olive soap bar', 9],
       ['Linen spray', 14],
-      ['Gift box, small', 36],
+      ['Room candles, 3', 36],
       ['Room diffuser', 42],
     ],
   },

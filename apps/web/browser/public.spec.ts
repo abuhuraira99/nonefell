@@ -4,12 +4,12 @@ test('a stranger finds the seven orders and puts them back', async ({ page }) =>
   const wrong: string[] = [];
   page.on('pageerror', (e) => wrong.push(e.message));
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('7 orders are missing');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('7 never arrived');
   await page.getByRole('button', { name: 'Follow the orders' }).click();
   await expect(page.locator('.show')).toHaveAttribute('data-phase', 'found', { timeout: 20_000 });
   await expect(page.locator('.goods li')).toHaveCount(7);
   await page.getByRole('button', { name: /^Put the 7 back/ }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('None fell.', {
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('All 7 are back', {
     timeout: 40_000,
   });
   expect(wrong).toEqual([]);

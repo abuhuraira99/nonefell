@@ -263,7 +263,7 @@ function describe(
   p: Json,
 ): string {
   const key = short.toLowerCase();
-  if (key === 'webhook') return `waits for a ${String(p['httpMethod'] ?? 'GET')} call`;
+  if (key === 'webhook') return 'starts when another system calls it';
   if (/^(?:schedule|cron|interval)/i.test(short)) return `starts ${scheduleWords(p)}`;
   if (/^manual/i.test(short)) return 'starts when someone presses the button';
   if (/^error/i.test(short)) return 'starts when another workflow fails';

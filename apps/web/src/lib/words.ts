@@ -20,3 +20,7 @@ export const took = (ms: number): string =>
         ? `${Math.round(ms / 60_000)} min`
         : `${Math.round(ms / 3_600_000)} h`;
 export const tail = (field: string): string => field.split('.').pop() ?? field;
+
+/** "2026-12-25T06:34:23.968Z" is Fri 11:34 for the person who reads it. */
+export const plainTime = (v: string): string =>
+  /^\d{4}-\d\d-\d\dT\d\d:\d\d.*(?:Z|[+-]\d\d:?\d\d)$/.test(v) ? dayClock(Date.parse(v)) : v;

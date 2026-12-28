@@ -154,6 +154,7 @@ export interface RecordLine {
 }
 export interface IncidentView extends Omit<Incident, 'records'> {
   readonly causes: readonly Cause[];
+  readonly mend: string | null;
   readonly ends: readonly string[];
   readonly inCommon: readonly (Shared & { readonly words: string })[];
   readonly culprit: {

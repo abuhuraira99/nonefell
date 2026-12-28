@@ -80,7 +80,7 @@ const CLIENT: readonly string[] = [
    CREATE TABLE sights (flow TEXT NOT NULL REFERENCES flows ON DELETE CASCADE, end TEXT NOT NULL, cursor TEXT, since INTEGER NOT NULL DEFAULT 0, read_through INTEGER NOT NULL DEFAULT 0, holes TEXT NOT NULL DEFAULT '[]', clouded TEXT, trouble TEXT, trouble_since INTEGER, retry_at INTEGER, PRIMARY KEY (flow, end));
    CREATE TABLE departures (flow TEXT NOT NULL REFERENCES flows ON DELETE CASCADE, id TEXT NOT NULL, key TEXT, at INTEGER NOT NULL, cells TEXT NOT NULL, parts INTEGER, again TEXT, state TEXT, legs TEXT, judged INTEGER, PRIMARY KEY (flow, id)) WITHOUT ROWID;
    CREATE INDEX departures_key ON departures (flow, key);
-   CREATE INDEX departures_at ON departures (flow, at);
+   CREATE INDEX departures_at ON departures (flow, at, state);
    CREATE INDEX departures_open ON departures (flow, at) WHERE state IS NULL OR state IN ('on-way', 'late', 'missing', 'cant-tell');
    CREATE INDEX departures_bad ON departures (flow, state, at) WHERE state IN ('late', 'missing', 'doubled', 'changed', 'cant-tell');
    CREATE TABLE record_keys (flow TEXT NOT NULL REFERENCES flows ON DELETE CASCADE, field TEXT NOT NULL, key TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY (flow, field, key, id)) WITHOUT ROWID;

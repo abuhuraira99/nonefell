@@ -62,7 +62,7 @@ export function Path({ steps, reached, fell, thing, homeward, onHome }: PathProp
   const box = useRef<HTMLDivElement>(null);
   const went = useRef<SVGPathElement>(null);
   const ball = useRef<HTMLDivElement>(null);
-  const [at, setAt] = useState<{ width: number; xs: number[] } | null>(null);
+  const [at, setAt] = useState<{ width: number; xs: number[]; side: number } | null>(null);
   const [done, setDone] = useState(-1);
 
   useLayoutEffect(() => {
@@ -74,7 +74,9 @@ export function Path({ steps, reached, fell, thing, homeward, onHome }: PathProp
         const r = m.getBoundingClientRect();
         return Math.round(r.left - left + r.width / 2);
       });
-      setAt({ width: e.clientWidth, xs });
+      // It hangs at the right edge of its column, beside the words and not over them.
+      const wide = e.querySelector('.col:nth-child(2)')?.clientWidth ?? 220;
+      setAt({ width: e.clientWidth, xs, side: Math.max(110, wide - 62) });
     };
     look();
     const watch = new ResizeObserver(look);
@@ -85,6 +87,7 @@ export function Path({ steps, reached, fell, thing, homeward, onHome }: PathProp
   const lines = useMemo(() => {
     if (!at || at.xs.length === 0 || at.width < 860) return null;
     const x = at.xs[reached]!;
+    const { side } = at;
     const place: Place = {
       width: at.width,
       height: 400,
@@ -102,7 +105,7 @@ export function Path({ steps, reached, fell, thing, homeward, onHome }: PathProp
         HIGH - 30,
       ],
       lifts: at.xs.map(() => LIFT),
-      hooks: [[x + 126, HIGH + 30]],
+      hooks: [[x + side, HIGH + 30]],
       from: 0,
       until: 1,
     };
@@ -219,7 +222,7 @@ export function Path({ steps, reached, fell, thing, homeward, onHome }: PathProp
           style={
             away
               ? undefined
-              : { transform: `translate(${at.xs[reached]! + 126}px, ${HIGH + 30}px)` }
+              : { transform: `translate(${at.xs[reached]! + at.side}px, ${HIGH + 30}px)` }
           }
         >
           {thing ?? <span class="weight" />}

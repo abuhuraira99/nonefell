@@ -8,7 +8,7 @@ export const ago = (ms: number): string => {
   if (h < 2) return 'an hour';
   return h < 36 ? `${h} hours` : `${Math.round(h / 24)} days`;
 };
-/** "Gift box, small" becomes "gift box". */
+/** "Hanging planter, large" becomes "hanging planter". */
 export const plain = (item: string): string => item.replace(/,.*$/, '').toLowerCase();
 export const first = (name: string): string => name.split(' ')[0]!;
 

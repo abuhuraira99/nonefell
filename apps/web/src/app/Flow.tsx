@@ -199,8 +199,9 @@ function Drawn({
       passed: () => undefined,
       hung: (i, x, y, lean) => {
         const e = goods.current.get(i);
-        if (e)
-          e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${(-lean * 26).toFixed(2)}deg)`;
+        if (!e) return;
+        e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        e.style.setProperty('--lean', `${(-lean * 34).toFixed(2)}deg`);
       },
     });
     strings.current = s;

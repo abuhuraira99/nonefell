@@ -51,12 +51,16 @@ const DRAWN: Record<string, ComponentChildren> = {
       {line('M9 8h.1M7 12h.1M10 16h.1', C, 3.4)}
     </>
   ),
-  'Gift box, small': (
+  'Room candles, 3': (
     <>
-      <rect x="9" y="21" width="30" height="21" rx="5" fill={A} />
-      <rect x="7" y="16" width="34" height="9" rx="4" fill={N} />
-      <rect x="21" y="16" width="6" height="26" fill={C} />
-      {line('M24 16c-9 0-9-9-4-9 3 0 4 5 4 9 0-4 1-9 4-9 5 0 5 9-4 9', C)}
+      <rect x="4" y="24" width="12" height="18" rx="4" fill={N} />
+      <rect x="18" y="17" width="12" height="25" rx="4" fill={A} />
+      <rect x="32" y="26" width="12" height="16" rx="4" fill={B} />
+      <rect x="21" y="26" width="6" height="8" rx="2.500" fill={W} />
+      {line('M10 24v-4M24 17v-4M38 26v-4', N, 2.4)}
+      <circle cx="10" cy="17" r="2.800" fill={C} />
+      <circle cx="24" cy="10" r="2.800" fill={C} />
+      <circle cx="38" cy="19" r="2.800" fill={C} />
     </>
   ),
   'Room diffuser': (

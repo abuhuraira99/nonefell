@@ -4,6 +4,7 @@ import {
   flatten,
   guessTargets,
   inCommon,
+  mend,
   readiness,
   RunIndex,
   seeing,
@@ -1165,6 +1166,7 @@ async function flowRead(
         state: loss.state ?? null,
         step: loss.step ?? null,
         causes: loss.causes ?? [],
+        mend: loss.causes?.[0] ? mend(loss.causes[0], names) : null,
         ends: loss.ends ?? [],
         inCommon: (loss.shared ?? []).slice(0, 4).map((x) => ({ ...x, words: inCommon(x, names) })),
         culprit: loss.culprit

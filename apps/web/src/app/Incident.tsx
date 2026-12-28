@@ -144,6 +144,12 @@ export function Incident({
                 )}
               </div>
             )}
+            {v.mend && !v.closed && (
+              <div class="well">
+                <h3>So that the next one doesn’t fall</h3>
+                <p>{v.mend}</p>
+              </div>
+            )}
             {others.length > 0 && (
               <div class="well">
                 <h3>If it isn’t that</h3>
@@ -481,7 +487,9 @@ function Going({
       {over && (
         <div class="deed">
           <p>
-            {count(done)} {noun(done)} put back.
+            {v.mend
+              ? `The next ${v.promise.noun.one} falls too, until the flow is mended. ${v.mend}`
+              : `${count(done)} ${noun(done)} put back.`}
           </p>
           <button class="press" type="button" onClick={onDone}>
             Good

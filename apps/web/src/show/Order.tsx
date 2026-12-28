@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { clock, clockFine, day, money, tail } from '../lib/words.ts';
+import { clock, clockFine, day, money, tail, plainTime } from '../lib/words.ts';
 import { Path, type PathStep, type Value } from '../path/Path.tsx';
 import { preview, putBack, type Back, type Made } from './ask.ts';
 import { Good, machineOf } from './Goods.tsx';
@@ -24,7 +24,7 @@ const flat = (v: unknown, at = ''): [string, string][] => {
           ? v.join(', ')
           : typeof v === 'number' && /total|amount/i.test(at)
             ? money(v)
-            : String(v),
+            : plainTime(String(v)),
     ],
   ];
 };
@@ -140,7 +140,7 @@ export function Order({
                 yes: noun[2],
                 no: noun[1],
                 is: !lost,
-                hint: lost ? 'Will be sent' : wasLost ? 'Sent once' : 'Made by the flow',
+                hint: lost ? 'This will be sent:' : wasLost ? 'Sent once' : 'Made by the flow',
                 values: (wasLost ? flat(body?.kind === 'sent' ? body.body : {}) : mine)
                   .filter(([n]) => n !== '')
                   .map(([n, v]) => value([n, lost && /^INV-/.test(v) ? 'the new invoice' : v])),
