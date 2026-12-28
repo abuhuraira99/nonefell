@@ -1323,6 +1323,9 @@ select {
     stroke-width: 8;
   }
 }
+@page {
+  margin: 16mm 15mm;
+}
 @media print {
   .report > header .turn,
   .report > header button,
@@ -1639,5 +1642,42 @@ a.plain {
   .top nav[aria-label='Control room'] a {
     padding: 0 8px;
     font-size: 14px;
+  }
+}
+
+/* On paper nothing reaches past the text, and no box is cut by the end of a page. */
+@media print {
+  .month {
+    max-width: none;
+    font-size: 14px;
+  }
+  .report h1 {
+    font-size: 20px;
+  }
+  .month h2 {
+    margin-top: 10px;
+    font-size: 34px;
+  }
+  .month h3 {
+    font-size: 18px;
+  }
+  .story-line {
+    max-width: none;
+    font-size: 17px;
+  }
+  .month section {
+    margin-top: 26px;
+  }
+  .three,
+  .told {
+    margin-inline: 0;
+  }
+  .three dd {
+    font-size: 30px;
+  }
+  .flow-month,
+  .three > div,
+  .told li {
+    break-inside: avoid;
   }
 }

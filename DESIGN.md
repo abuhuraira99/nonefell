@@ -18,15 +18,15 @@ The same threads answer every question by moving: where they fell, what they sha
 
 ## Colour: azure, white, apricot, navy
 
-| Name | Value | For |
-| --- | --- | --- |
-| page | `#1d6ff2` | the ground of every screen |
-| sheet | `#ffffff` | what lies on it |
-| well, tint | `#edf4ff`, `#d9e7ff` | rows, quiet controls |
-| ink, ink-2 | `#0a2a66`, `#47619a` | words. There is no black |
-| thread, thread-2 | `#ffffff`, `#a9cbff` | what is carried, by day |
-| falling, fallen | `#ffb66e`, `#0a2a66` | a lost thread above and below the line |
-| fallen-tint | `#ffe6d2` | the disc of a lost thing, a step in trouble |
+| Name             | Value                | For                                         |
+| ---------------- | -------------------- | ------------------------------------------- |
+| page             | `#1d6ff2`            | the ground of every screen                  |
+| sheet            | `#ffffff`            | what lies on it                             |
+| well, tint       | `#edf4ff`, `#d9e7ff` | rows, quiet controls                        |
+| ink, ink-2       | `#0a2a66`, `#47619a` | words. There is no black                    |
+| thread, thread-2 | `#ffffff`, `#a9cbff` | what is carried, by day                     |
+| falling, fallen  | `#ffb66e`, `#0a2a66` | a lost thread above and below the line      |
+| fallen-tint      | `#ffe6d2`            | the disc of a lost thing, a step in trouble |
 
 Apricot means lost, and only that. A loss is never shown by colour alone: it hangs below the line, it has a name, and it says what is missing. No red, no green. Sister products own green, indigo with pink, yellow with red, and amber on gunmetal.
 
@@ -58,12 +58,12 @@ Four colours, flat, round corners, no outlines, drawn on 48 (goods) and 80 x 74 
 
 ## Where it is used
 
-| Screen | The form |
-| --- | --- |
-| First page | the whole week, with goods |
-| One order | one thread, and under each step what it held there |
-| Client list | each flow as a small row of hops. What fell hangs below it |
-| Flow | the week, 20 or 20,000 records |
-| Weak spots | the workflow as the same line of machines, with the places where a thread could fall |
-| Report | the month, flow by flow |
-| Mark | two hops, both set down |
+| Screen      | The form                                                                             |
+| ----------- | ------------------------------------------------------------------------------------ |
+| First page  | the whole week, with goods                                                           |
+| One order   | one thread, and under each step what it held there                                   |
+| Client list | each flow as a small row of hops. What fell hangs below it                           |
+| Flow        | the week, 20 or 20,000 records                                                       |
+| Weak spots  | the workflow as the same line of machines, with the places where a thread could fall |
+| Report      | the month, flow by flow                                                              |
+| Mark        | two hops, both set down                                                              |

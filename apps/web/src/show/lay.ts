@@ -78,7 +78,10 @@ export function layPlace(
             : free
               ? 0.4
               : 0.5;
-  const ground = Math.round(height * share);
+  // The names under the ones that hang, and the row of views below them, come first.
+  const hangs = how === 'carry' && !empty && !free;
+  const below = narrow ? 404 : isShort(height) ? 298 : 360;
+  const ground = Math.round(hangs ? Math.min(height * share, height - below) : height * share);
   const { steps } = field;
   const typical = Array.from({ length: steps }, (_, k) => {
     const list = threads
@@ -99,7 +102,8 @@ export function layPlace(
   const at = weights.slice(0, -1).map((w) => (x += (w / all) * (right - left)));
   const scale = narrow ? 0.5 : 0.86;
   const lift = MACHINE.height * scale - 5;
-  const top = narrow ? 20 : 40;
+  // The sentence above takes two lines below 1180 and three below 1000.
+  const top = narrow ? 20 : width < 1000 ? 66 : hangs && isShort(height) && width >= 1180 ? 26 : 44;
   const room = ground - top - lift;
   const crowns = weights.map((_, k) =>
     k === 0 || k === steps ? room + lift * 0.6 : room * (0.5 + 0.5 * (typical[k]! / most)),
@@ -120,6 +124,8 @@ export function layPlace(
   };
 }
 
+const isShort = (height: number): boolean => height < 700;
+
 /** Seven to nine places to hang, a little up and down, beside the story. */
 function hooksFor(
   width: number,
@@ -139,10 +145,10 @@ function hooksFor(
   const right = free ? width - 40 : width - Math.max(400, width * 0.3);
   const left = Math.max(28, width * 0.034) + 52;
   const count = 7;
-  const short = height < 640 || free;
-  const deep = short ? 92 : Math.min(150, (height - ground) * 0.36);
+  const short = isShort(height) || free;
+  const deep = short ? (free ? 92 : 80) : Math.min(150, (height - ground) * 0.36);
   return Array.from({ length: count }, (_, j) => [
     left + ((right - left - 40) / (count - 1)) * j,
-    ground + deep + (j % 2 ? (short ? 18 : 26) : 0) - (j % 3 === 2 ? 10 : 0),
+    ground + deep + (j % 2 ? (free ? 18 : short ? 10 : 26) : 0) - (j % 3 === 2 ? 10 : 0),
   ]);
 }

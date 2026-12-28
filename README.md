@@ -18,7 +18,7 @@
 
 An automation can finish without an error and still lose an order. A filter lets nothing through, a service answers "OK" with an error inside, or a lookup finds nobody, and the run log says success. Usually a customer notices first.
 
-![An order log full of successes turns into threads. Seven of them fall at one step, and are put back one by one.](docs/images/carry.webp)
+![An order log full of successes turns into threads. Seven of them fall at one step, and the reason stands beside them.](docs/images/carry.webp)
 
 ## Try it
 
@@ -44,10 +44,10 @@ To use it on your own flows, run `npm start` and open the address it prints. [.e
 5. **It makes only what is missing.** You see every message first, and only what you saw is sent. Each place is looked at again right before, and read back after.
 6. **It tells you what to change**, and keeps the flow on the list until somebody does. Putting orders back doesn't mend the flow.
 
-| | |
-|---|---|
+|                                                                                                                     |                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | ![The control room lists two flows that need somebody, each with its machines and what fell](docs/images/desk.webp) | ![Seven of seven lost orders share a renamed field, none of the others do](docs/images/incident.webp) |
-| ![The way of one order: it reached the second step and stopped there](docs/images/record.webp) | ![Orders on their way home, one after another](docs/images/going.webp) |
+| ![The way of one order: it reached the second step and stopped there](docs/images/record.webp)                      | ![Orders on their way home, one after another](docs/images/going.webp)                                |
 
 More: [the promise](docs/promise.md), [matching](docs/matching.md), [causes](docs/causes.md), [putting back](docs/replay.md).
 
@@ -55,20 +55,20 @@ More: [the promise](docs/promise.md), [matching](docs/matching.md), [causes](doc
 
 Two sets of failures were run in a real n8n 2.49.9. In all of them every run said success. The author of the engine built it on the first set. The second was designed separately and stayed sealed until the engine was finished, then scored once.
 
-| | Sealed, scored once | The engine was built on these |
-|---|--:|--:|
-| Failures noticed | 14 of 15 | 26 of 26 |
-| Lost records found | 315 of 347 | 802 of 802 |
-| Healthy records reported by mistake | 0 of 1,425 | 4 of 2,675 |
-| **Right step named** | **11 of 15** | 26 of 26 |
-| **Right cause named** | **7 of 15** | 26 of 26 |
-| Noticed by n8n's own error workflow | 0 | 0 |
+|                                     | Sealed, scored once | The engine was built on these |
+| ----------------------------------- | ------------------: | ----------------------------: |
+| Failures noticed                    |            14 of 15 |                      26 of 26 |
+| Lost records found                  |          315 of 347 |                    802 of 802 |
+| Healthy records reported by mistake |          0 of 1,425 |                    4 of 2,675 |
+| **Right step named**                |        **11 of 15** |                      26 of 26 |
+| **Right cause named**               |         **7 of 15** |                      26 of 26 |
+| Noticed by n8n's own error workflow |                   0 |                             0 |
 
 It notices well. It names the right cause of a failure it has never met about half the time, and that is its weakest part. One failure was missed completely: orders came 15 seconds late, and the promise allowed a minute. [Every case, and where other tools are better](docs/measured/lab.md).
 
 Putting back was tested with 12,000 invented orders while the power kept failing: 10,153 cuts, nothing made twice, nothing reported as done that wasn't there. In 3,213 cases nobody could say whether a message had arrived, so it stopped and asked a person. [How that was measured](docs/measured/replay.md).
 
-Following 100,000 records a day takes about 1% of one processor core in the fullest hour, and the page of such a day answers in a quarter of a second. [Speed](docs/measured/speed.md).
+Following 100,000 records a day takes about 1% of one processor core in the fullest hour, and the page of such a day answers in a quarter of a second. [Speed](docs/measured/speed.md). The first page works after 2.1 seconds on a line of 1 Mbit/s with an empty cache, 2.5 in the slowest of five visits. [First load](docs/measured/first-load.md).
 
 ## The study
 
@@ -86,18 +86,18 @@ Drop an exported n8n or Make file on `/check/`. You see every place where a reco
 
 ## What it can read
 
-| | Reads | Puts back | Tried on |
-|---|---|---|---|
-| n8n | flows, versions, every item of a run | | a real n8n 2.49.9 |
-| Make | scenarios, runs without their records | | a stand-in only |
-| Zapier | no run log exists to read. It sees what is missing, not where | | a stand-in only |
-| Any JSON address | yes | yes | real servers in the lab |
-| Google Sheets | yes | yes | a live test sheet |
-| HubSpot | yes | yes | a live test account |
-| Shopify | orders | never | a live dev shop |
-| Postgres | yes | yes | the real engine, embedded |
-| Airtable | yes | yes | a stand-in only |
-| Files and inbox addresses | yes | never | real |
+|                           | Reads                                                         | Puts back | Tried on                  |
+| ------------------------- | ------------------------------------------------------------- | --------- | ------------------------- |
+| n8n                       | flows, versions, every item of a run                          |           | a real n8n 2.49.9         |
+| Make                      | scenarios, runs without their records                         |           | a stand-in only           |
+| Zapier                    | no run log exists to read. It sees what is missing, not where |           | a stand-in only           |
+| Any JSON address          | yes                                                           | yes       | real servers in the lab   |
+| Google Sheets             | yes                                                           | yes       | a live test sheet         |
+| HubSpot                   | yes                                                           | yes       | a live test account       |
+| Shopify                   | orders                                                        | never     | a live dev shop           |
+| Postgres                  | yes                                                           | yes       | the real engine, embedded |
+| Airtable                  | yes                                                           | yes       | a stand-in only           |
+| Files and inbox addresses | yes                                                           | never     | real                      |
 
 [Adding a connector](docs/connectors.md) takes one file.
 
@@ -120,15 +120,15 @@ flowchart LR
 
 TypeScript throughout. The engine is a pure package that knows no clock, network or storage, so the same code runs in the browser demo and in the service. One Node process, one SQLite file per client. Preact and Canvas for the pages.
 
-| Folder | What it is |
-|---|---|
-| [`packages/flowmap`](packages/flowmap) | reads workflow files, finds weak spots, writes the handover page |
-| [`packages/engine`](packages/engine) | promise, matching, causes, plan for putting back |
-| [`packages/connectors`](packages/connectors) | the places it can read, behind one contract |
-| [`packages/service`](packages/service) | watching, storage, permissions, alerts, reports |
-| [`packages/world`](packages/world) | the invented shops of the demo |
-| [`apps/web`](apps/web) | the public pages and the control room |
-| [`lab`](lab) | 41 recorded failures from a real n8n |
+| Folder                                       | What it is                                                       |
+| -------------------------------------------- | ---------------------------------------------------------------- |
+| [`packages/flowmap`](packages/flowmap)       | reads workflow files, finds weak spots, writes the handover page |
+| [`packages/engine`](packages/engine)         | promise, matching, causes, plan for putting back                 |
+| [`packages/connectors`](packages/connectors) | the places it can read, behind one contract                      |
+| [`packages/service`](packages/service)       | watching, storage, permissions, alerts, reports                  |
+| [`packages/world`](packages/world)           | the invented shops of the demo                                   |
+| [`apps/web`](apps/web)                       | the public pages and the control room                            |
+| [`lab`](lab)                                 | 41 recorded failures from a real n8n                             |
 
 [Architecture and data model](docs/architecture.md), [decisions](docs/decisions/README.md), [design](DESIGN.md).
 

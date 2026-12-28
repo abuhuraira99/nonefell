@@ -82,3 +82,16 @@ test('a file that is no workflow gets a plain answer', async ({ page }) => {
   });
   await expect(page.getByRole('alert')).toBeVisible();
 });
+
+test('on a small laptop no name hides behind the row of views', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 650 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Follow the orders' }).click();
+  await expect(page.locator('.show')).toHaveAttribute('data-phase', 'found', { timeout: 20_000 });
+  await page.waitForTimeout(900);
+  const views = (await page.locator('.shelf').boundingBox())!;
+  for (const name of await page.locator('.goods li span').all()) {
+    const at = (await name.boundingBox())!;
+    expect(at.y + at.height).toBeLessThan(views.y);
+  }
+});
