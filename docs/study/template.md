@@ -12,7 +12,7 @@ Read this as what a file shows, and no more. A weak spot is a place where a reco
 
 ## How right is the checker?
 
-Before its answers were looked at, 150 of these workflows were drawn at random and labelled by reading them, with ten yes or no questions written down beforehand ([codebook](study/codebook.md)). Twenty of them were labelled twice, independently. The two agreed on 198 of 200 answers, and the other two were settled before the scoring.
+Before its answers were looked at, 150 of these workflows were drawn at random and labelled. The labelling was automated: separate readers that had no access to the checker or its rules went through each workflow, with ten yes or no questions written down beforehand ([codebook](study/codebook.md)). Twenty of them were labelled twice, independently. The two agreed on 198 of 200 answers, and the other two were settled before the scoring.
 
 The first score showed that some rules were wrong too often. They were improved with what the 150 had taught. Then 60 more workflows, which nobody had seen, were drawn and labelled, and the improved rules were scored on them once. That last score is the one to trust.
 
@@ -47,7 +47,7 @@ The 834 repositories by licence: MIT 518, Apache-2.0 191, GPL-3.0 68, AGPL-3.0 3
 - Published workflows aren't the ones companies run. Those may be better built, or worse.
 - The author of the rules also wrote the codebook. Someone else might draw the lines differently.
 - The rules look at one file. An error workflow in another file, or a check outside n8n, can't be seen.
-- The labels come from reading, without running the workflows, and no outside person has checked them.
+- The labels were made by automated reading, without running the workflows, and no person has checked them yet. Two such readers agreeing says less than two people agreeing.
 
 ## Doing it again
 

@@ -1,6 +1,6 @@
 # How the 150 workflows were labelled
 
-A sample of 150 workflows was drawn at random, with a fixed seed. Each was read as a list of steps with their settings and connections, and ten yes or no questions were answered about it. The questions were written down first. The labels were finished and stored before the checker's answers for these workflows were looked at.
+A sample of 150 workflows was drawn at random, with a fixed seed. The labelling was automated and separate from the checker, and no person has gone over it yet. Each workflow was read as a list of steps with their settings and connections, and ten yes or no questions were answered about it. The questions were written down first. The labels were finished and stored before the checker's answers for these workflows were looked at.
 
 Only what the file shows counts. Steps that are switched off, and steps that can't be reached from a trigger, are left out. "Changes something outside" means that the step makes, updates, deletes or sends something in another system.
 

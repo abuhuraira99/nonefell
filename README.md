@@ -22,7 +22,9 @@ An automation can finish without an error and still lose an order. A filter lets
 
 ## Try it
 
-You need Node 24. There is nothing else to install: no Docker, no database server, no account.
+In your browser, with nothing to install: <https://nonefell.pages.dev>. The first page and the [weak spot check](https://nonefell.pages.dev/check/) work there. A workflow file you drop in stays in your browser.
+
+The control room holds the keys to your systems, so it only runs on your own machine. You need Node 24. There is nothing else to install: no Docker, no database server, no account.
 
 ```bash
 git clone https://github.com/abuhuraira99/nonefell
@@ -74,7 +76,7 @@ Following 100,000 records a day takes about 1% of one processor core in the full
 
 2,376 workflows that people published under an open licence were checked for places where a record can vanish while the run says success. In 65% of them the checker reported at least one. In 24% nobody looks at an answer that may hold an error, and 22% have a step that hides its errors and goes on.
 
-The checker isn't always right, so it was scored against 210 labelled workflows, 60 of which came after its rules were final. Warnings about hidden errors were right 13 of 13 times. Warnings about code that swallows an error were right 3 of 6 times.
+The checker isn't always right, so it was scored against 210 workflows labelled by a separate automated reading, 60 of which came after its rules were final. Warnings about hidden errors were right 13 of 13 times. Warnings about code that swallows an error were right 3 of 6 times.
 
 [Method, figures and the list of repositories](docs/study.md)
 

@@ -9,3 +9,4 @@ HANDOVER.md
 **/fixtures/**
 **/golden/**
 test-results
+.wrangler
