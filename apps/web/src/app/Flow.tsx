@@ -173,6 +173,7 @@ function Drawn({
             threads,
             how,
             hung.length === 0,
+            box.width < 1000,
           )
         : null,
     [box, threads, how, hung.length],
@@ -384,9 +385,17 @@ function Drawn({
           value={how}
           onPick={setHow}
           choices={[
-            { id: 'carry', words: hung.length > 0 ? 'Where did they fall?' : 'The whole way' },
+            {
+              id: 'carry',
+              words:
+                hung.length === 0
+                  ? 'The whole way'
+                  : box.width < 720
+                    ? 'Where?'
+                    : 'Where did they fall?',
+            },
             { id: 'when', words: 'When?' },
-            { id: 'long', words: 'How long does it take?' },
+            { id: 'long', words: box.width < 720 ? 'How long?' : 'How long does it take?' },
           ]}
         />
         <Pick

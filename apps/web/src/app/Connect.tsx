@@ -169,7 +169,7 @@ export function Connect({ me, client }: { me: Me; client: string }) {
         {stage === 2 && (
           <>
             <p class="lead">
-              Every place where a {noun.one} should leave something: an invoice, a row, an email.
+              For every {noun.one}, something should be left in these places: an invoice, a row, an email.
             </p>
             <Places
               kinds={me.kinds.ends}

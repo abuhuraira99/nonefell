@@ -106,6 +106,8 @@ export function because(cause: Cause, names: Names): string {
       return `${at} failed.${said}`;
     case 'slow':
       return cause.step ? `${at} took much longer than usual.` : 'The run started late.';
+    case 'brought-later':
+      return `The run stopped at ${at}. They are there now, and something else brought them.`;
     case 'removed-later':
       return 'They arrived, and were removed afterwards.';
     case 'mixed-up':

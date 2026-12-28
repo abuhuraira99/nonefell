@@ -59,6 +59,7 @@ export type CauseCode =
   | 'step-failed'
   | 'slow'
   | 'removed-later'
+  | 'brought-later'
   | 'mixed-up'
   | 'changed-there'
   | 'lost-zeros'
@@ -157,7 +158,10 @@ export function explain(input: CauseInput): Loss[] {
       const where = 'step' in stop ? stop.step : '';
       const side = stop.how === 'stopped' ? (stop.out ?? '') : '';
       const target =
-        leg.state === 'missing' && stop.how !== 'passed' && stop.how !== 'no-detail' ? '' : leg.end;
+        leg.state === 'late' ||
+        (leg.state === 'missing' && stop.how !== 'passed' && stop.how !== 'no-detail')
+          ? ''
+          : leg.end;
       const id = [leg.state === 'late' ? 'late' : leg.state, stop.how, where, side, target].join(
         '|',
       );
@@ -236,7 +240,8 @@ function name(
       { code: 'removed-later', certainty: 'sure', evidence: ['The row was there and is gone now'] },
     ];
   }
-  if (leg.state === 'late' && leg.arrivals.length > 0) return [slowest(cases)];
+  if (leg.state === 'late' && leg.arrivals.length > 0)
+    return cases[0]!.stop.how === 'stopped' ? [broughtLater(cases[0]!)] : [slowest(cases)];
   if (leg.arrivals.length > 0 && leg.expected > 1) {
     const inner =
       stop.how === 'passed' || stop.how === 'no-detail' || stop.how === 'no-run'
@@ -648,6 +653,16 @@ function changed(cases: readonly Case[], shared: readonly Shared[], input: Cause
   return out.sort(
     (a, b) => (order.indexOf(b.code) > -1 ? 1 : 0) - (order.indexOf(a.code) > -1 ? 1 : 0),
   );
+}
+
+/** The run ended without making it, and it is there. So it came another way. */
+function broughtLater(c: Case): Cause {
+  return {
+    code: 'brought-later',
+    certainty: 'likely',
+    ...('step' in c.stop ? { step: c.stop.step } : {}),
+    evidence: ['The run ended before it made them'],
+  };
 }
 
 function slowest(cases: readonly Case[]): Cause {

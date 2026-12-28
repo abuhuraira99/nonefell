@@ -710,7 +710,7 @@ pre code {
 }
 .messages {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
   gap: 14px;
   margin-bottom: 26px;
 }
@@ -1185,17 +1185,20 @@ select {
   }
   .homeward span {
     top: calc(var(--ground) - 37px);
-    width: 64px;
-    margin-left: -32px;
-    font-size: 12px;
-    line-height: 1.2;
   }
   .trouble a {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
     padding: 14px 22px 18px;
   }
-  .when {
+  .trouble a {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .trouble .tell {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .client .when {
     text-align: left;
   }
   .client li a,
@@ -1212,42 +1215,74 @@ select {
     padding: 26px 24px 28px;
   }
 }
-@media (max-width: 719px) {
-  .top nav[aria-label='Control room'] a {
-    display: inline-flex;
-    padding: 0 9px;
-    font-size: 15px;
-  }
+@media (max-width: 999px) {
   .show.live .stage {
     height: 640px;
-    margin-top: 26px;
+  }
+  .show.live .shelf {
+    position: relative;
+    inset: auto;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 clamp(12px, 1.7vw, 24px);
+    padding: 6px clamp(16px, 2.6vw, 40px) 0;
+    background: var(--sheet);
+    transform: none;
   }
   .show.live .story {
     position: relative;
-    top: auto;
-    bottom: auto;
-    left: auto;
-    right: auto;
-    margin: 0 12px;
+    inset: auto;
+    width: auto;
+    margin: 0 clamp(12px, 1.7vw, 24px);
+    padding: 0 clamp(16px, 2.6vw, 40px) 12px;
     border-radius: 0;
     background: var(--sheet);
-  }
-  .show.live:not([data-how='carry']) .story {
     opacity: 1;
     visibility: visible;
+    transform: none;
   }
-  .show.live .shelf {
-    top: 744px;
-    bottom: auto;
+}
+@media (max-width: 719px) {
+  .top:has(nav[aria-label='Control room']) .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  .top nav[aria-label='Control room'] a {
+    display: inline-flex;
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+  .trouble a {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .trouble .tell {
+    grid-row: auto;
+  }
+  .trouble .when {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+  }
+  .show.live {
+    padding-top: 76px;
+  }
+  .show.live .say {
+    position: relative;
+    inset: auto;
+    padding: 0 20px;
   }
   .show.live .do {
-    position: absolute;
-    top: 118px;
-    bottom: auto;
+    position: relative;
+    inset: auto;
+    margin: 14px 20px 0;
   }
   .show.live .do .quiet {
     background: var(--page-2);
     color: var(--on-page);
+  }
+  .show.live .stage {
+    height: 560px;
   }
   .goods.plain a {
     left: -25px;
@@ -1260,6 +1295,28 @@ select {
   }
   .goods.plain span {
     top: 48px;
+  }
+  .homeward b {
+    display: none;
+  }
+  .homeward {
+    height: 280px;
+  }
+  .homeward[data-empty='true'] {
+    height: 160px;
+  }
+  .tiles {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tiles button {
+    padding: 14px 15px;
+  }
+  .days text {
+    font-size: 38px;
+  }
+  .days .hop,
+  .days .idle {
+    stroke-width: 8;
   }
 }
 @media print {
@@ -1290,4 +1347,22 @@ select {
 }
 .homeward[data-empty='true'] {
   height: 252px;
+}
+.rows > li > button {
+  justify-self: start;
+}
+.deed .acts {
+  flex-wrap: nowrap;
+}
+@media (max-width: 560px) {
+  .deed .acts > * {
+    flex: 1 1 auto;
+    padding: 0 16px;
+  }
+}
+.trouble .when span {
+  white-space: nowrap;
+}
+.add .acts {
+  justify-content: flex-start;
 }

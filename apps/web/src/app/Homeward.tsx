@@ -10,7 +10,6 @@ export interface Traveller {
   readonly trouble: boolean;
 }
 
-const GROUND = 196;
 const MOST = 21;
 
 /** The ones that fell rise from where they hang, follow the line and land beside the last step. */
@@ -32,6 +31,7 @@ export function Homeward({
     if (box.current) watch.observe(box.current);
     return () => watch.disconnect();
   }, []);
+  const GROUND = wide < 640 ? 132 : 196;
   const shown = list.slice(0, MOST);
   const lay = useMemo(() => {
     if (wide === 0) return null;
@@ -42,7 +42,7 @@ export function Homeward({
     const n = Math.max(1, way.length);
     const xs = Array.from({ length: n }, (_, k) => ((wide - land) / n) * (k + 0.5));
     const top = GROUND - (small ? 34 : 60);
-    const crown = (k: number): number => top - (small ? 86 : 112) + ((k * 37) % 30);
+    const crown = (k: number): number => top - (small ? 66 : 112) + ((k * 37) % 30);
     const hop = (a: number, b: number, k: number): string =>
       `C${a + (b - a) * 0.28} ${crown(k)} ${b - (b - a) * 0.28} ${crown(k)} ${b} `;
     const last = xs[n - 1]!;

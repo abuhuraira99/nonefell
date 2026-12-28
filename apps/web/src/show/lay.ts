@@ -56,6 +56,8 @@ export function layPlace(
   threads: readonly Thread[],
   how: Arrangement,
   empty: boolean,
+  /** Nothing stands beside the ones that hang, so they may use the whole width. */
+  free = false,
 ): Place {
   const { width, height } = box;
   const narrow = width < 720;
@@ -106,7 +108,7 @@ export function layPlace(
     steps: at,
     crowns,
     lifts: at.map(() => lift),
-    hooks: hooksFor(width, height, ground, narrow),
+    hooks: hooksFor(width, height, ground, narrow, free),
     from: field.from,
     until: field.until,
   };
@@ -118,6 +120,7 @@ function hooksFor(
   height: number,
   ground: number,
   narrow: boolean,
+  free: boolean,
 ): [number, number][] {
   if (narrow) {
     const room = height - ground;
@@ -127,7 +130,7 @@ function hooksFor(
       ground + (j < 4 ? 70 : 70 + Math.min(104, room * 0.28)),
     ]);
   }
-  const right = width - Math.max(400, width * 0.3);
+  const right = free ? width - 40 : width - Math.max(400, width * 0.3);
   const left = Math.max(28, width * 0.034) + 52;
   const count = 7;
   const short = height < 640;
