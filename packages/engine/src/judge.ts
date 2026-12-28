@@ -48,6 +48,8 @@ export interface JudgeInput {
   readonly now: number;
   /** For pairs made without a shared ID. */
   readonly confidence?: ReadonlyMap<string, number>;
+  /** Put back by hand. It arrived after the limit, and that is no longer news. */
+  readonly putBack?: boolean;
   /** Destinations where a possible match waits for a person. */
   readonly doubtful?: ReadonlySet<string>;
 }
@@ -130,6 +132,7 @@ function judgeLeg(input: JudgeInput, destination: Destination): Leg {
       ...(emptyFields.length > 0 ? { emptyFields } : {}),
     };
   }
+  if (at > deadline && input.putBack) return { ...base, ...timed, state: 'landed', why: 'Put back' };
   if (at > deadline) return { ...base, ...timed, state: 'late' };
   return { ...base, ...timed, state: 'landed' };
 }

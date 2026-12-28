@@ -21,6 +21,7 @@ export interface FollowInput {
   /** Pairs a person confirmed, and pairs a person refused. */
   readonly confirmed?: readonly Pairing[];
   readonly refused?: readonly { readonly record: string; readonly arrival: string }[];
+  readonly putBack?: ReadonlySet<string>;
   /** Departures were read completely from this moment on. Older arrivals are not strangers. */
   readonly departuresFrom?: number;
   readonly departuresThrough?: number;
@@ -126,6 +127,7 @@ export function follow(input: FollowInput): Following {
       sights,
       now,
       confidence,
+      ...(input.putBack?.has(departure.id) ? { putBack: true } : {}),
       ...(unsure.has(departure.id) ? { doubtful: unsure.get(departure.id)! } : {}),
     }),
   );

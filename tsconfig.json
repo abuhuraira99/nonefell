@@ -20,6 +20,6 @@
     "skipLibCheck": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["packages", "apps", "scripts", "*.ts", "*.js"],
+  "include": ["packages", "apps", "scripts", "lab", "*.ts", "*.js"],
   "exclude": ["node_modules", "**/dist"]
 }

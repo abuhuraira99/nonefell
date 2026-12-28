@@ -138,7 +138,8 @@ export const MAX_ATTEMPTS = 4;
 export function nextAct(s: Send, protection: Protection, now: number, looked: boolean): Act {
   switch (s.state) {
     case 'planned':
-      return protection.kind === 'look' && !looked ? { act: 'look' } : { act: 'send' };
+      // Even with a key. The key stops our own repeats, and the flow may have done it late by itself.
+      return looked ? { act: 'send' } : { act: 'look' };
     case 'sending': {
       // Left without a known answer. A native key makes a second try harmless while it is remembered.
       if (protection.kind === 'native')
