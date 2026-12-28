@@ -1,0 +1,140 @@
+import type { Cause, Loss } from './cause.ts';
+import type { Shared } from './contrast.ts';
+import type { LegState, Promise_ } from './types.ts';
+import { joinWords, span } from './sentence.ts';
+
+export interface Names {
+  readonly step: (id: string) => string;
+  readonly promise: Promise_;
+}
+
+export const STATE_WORDS: Record<LegState | 'stranger', string> = {
+  landed: 'landed',
+  'on-way': 'on its way',
+  late: 'late',
+  missing: 'missing',
+  doubled: 'made twice',
+  changed: 'arrived changed',
+  'cant-tell': "can't tell",
+  'not-promised': 'not meant to arrive',
+  stranger: 'came from nowhere',
+};
+
+const noun = (p: Promise_, n: number): string => (n === 1 ? p.noun.one : p.noun.many);
+const field = (name: string): string => `“${name.split('.').pop()}”`;
+
+/** "7 orders didn't arrive" */
+export function headline(loss: Loss, { promise }: Names): string {
+  const n = loss.records.length;
+  const who = `${n.toLocaleString('en-US')} ${noun(promise, n)}`;
+  const things = joinWords(
+    loss.ends.map((e) => promise.to.find((d) => d.end === e)?.noun.one ?? 'copy'),
+  );
+  const only = loss.ends.length < promise.to.length;
+  switch (loss.state) {
+    case 'missing':
+      return only ? `${who} got no ${things}` : `${who} didn't arrive`;
+    case 'late':
+      return `${who} ${n === 1 ? 'is' : 'are'} late`;
+    case 'doubled':
+      return `${who} made more than one ${things}`;
+    case 'changed':
+      return `${who} arrived with a wrong or empty value`;
+    default:
+      return `${who} can't be followed`;
+  }
+}
+
+/** The cause in one or two plain sentences. */
+export function because(cause: Cause, names: Names): string {
+  const at = cause.step ? `“${names.step(cause.step)}”` : 'one step';
+  const said = cause.said ? ` It said: ${cause.said}` : '';
+  const { one, many } = names.promise.noun;
+  switch (cause.code) {
+    case 'filter-stops-them':
+      return `They stopped at ${at}. The condition didn't match, so the flow quietly ended for them.`;
+    case 'field-renamed':
+      return `${cause.step ? `They stopped at ${at}. ` : ''}The field ${field(cause.field ?? '')} is called ${cause.now ? field(cause.now) : 'something else'} now.`;
+    case 'error-in-success':
+      return `${at} was told no, inside an answer that counts as success.${said}`;
+    case 'empty-ends-flow':
+      return `${at} found nothing, and an empty result ends the flow.`;
+    case 'one-stops-all':
+      return `One ${one} failed at ${at}, and the ones behind it were never handled.${said}`;
+    case 'trigger-silent':
+      return `The flow never started for them. The trigger has stopped, or the sender uses an old address.`;
+    case 'asleep':
+      return `Nothing was running at that time. The machine was off or restarting, and the ${many} were missed.`;
+    case 'login-expired':
+      return `${at} was turned away. The login has expired or lost its rights.${said}`;
+    case 'wrong-field':
+      return cause.now
+        ? `${field(cause.field ?? '')} is filled from ${field(cause.now)}, which is the wrong field.`
+        : `${field(cause.field ?? '')} arrived with a different value.`;
+    case 'empty-body':
+      return `${at} sent an empty message, and it was accepted.`;
+    case 'typed-expression':
+      return `${at} sent the expression itself instead of its value.`;
+    case 'fields-wiped':
+      return `${field(cause.field ?? '')} was lost at ${at}.`;
+    case 'hidden-error':
+      return `${at} failed, and it is set to carry on as if nothing happened.${said}`;
+    case 'accepted-not-delivered':
+      return `${at} said yes, and nothing arrived.`;
+    case 'ran-twice':
+      return `Two runs handled the same ${one}.`;
+    case 'made-twice':
+      return `${at} did its work twice for the same ${one}.`;
+    case 'half-made':
+      return `Only part of each ${one} arrived.`;
+    case 'reader-sees-less':
+      return `${at} suddenly sees fewer ${many} than before. Its rights or its filter were probably changed.`;
+    case 'first-page-only':
+      return `${at} reads the first page only. Everything after it is never seen.`;
+    case 'cut-off':
+      return `${at} lets only the first ones through.`;
+    case 'merge-drops':
+      return `${at} dropped the ones without a partner.`;
+    case 'code-drops':
+      return `The code in ${at} returned nothing for them.`;
+    case 'taken-for-repeat':
+      return `${at} took them for repeats.`;
+    case 'step-failed':
+      return `${at} failed.${said}`;
+    case 'slow':
+      return cause.step ? `${at} took much longer than usual.` : 'The run started late.';
+    case 'removed-later':
+      return 'They arrived, and were removed afterwards.';
+    case 'unknown':
+      return 'The cause is unknown.';
+  }
+}
+
+/** What the lost ones have in common, as one sentence. */
+export function inCommon(s: Shared, names: Names): string {
+  const { promise } = names;
+  const lost = `${s.lost} of ${s.lostOf} lost ${noun(promise, s.lostOf)}`;
+  const others =
+    s.landed === 0
+      ? 'None of the others'
+      : `${s.landed} of the ${s.landedOf.toLocaleString('en-US')} others`;
+  switch (s.kind) {
+    case 'renamed':
+      return `${lost} have ${field(s.now!)} instead of ${field(s.field!)}. ${others} do.`;
+    case 'has-field':
+      return `${lost} carry a field called ${field(s.field!)}. ${others} do.`;
+    case 'lacks-field':
+      return `${lost} have no ${field(s.field!)}. ${others} lack it.`;
+    case 'value':
+      return s.value === undefined
+        ? `${lost} have the same value in ${field(s.field!)}. ${others} have that value.`
+        : `${lost} have ${field(s.field!)} set to “${s.value}”. ${others} do.`;
+    default:
+      return `${lost} came in the same period.`;
+  }
+}
+
+export function gapWords(gapMs: number): string {
+  if (gapMs < 60_000) return 'right after';
+  return `${span(gapMs)} after`;
+}
