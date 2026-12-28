@@ -55,7 +55,7 @@ function Clients({ me, onChanged }: { me: Me; onChanged: () => void }) {
         {me.clients.map((c) => (
           <li key={c.id}>
             <b>{c.name}</b>
-            <span>{c.zone}</span>
+            <span>{c.zone === me.clients[0]?.zone ? '' : c.zone}</span>
             {leaving === c.id ? (
               <form
                 class="inline"
@@ -77,11 +77,7 @@ function Clients({ me, onChanged }: { me: Me; onChanged: () => void }) {
                 </button>
               </form>
             ) : (
-              <button
-                class="quiet in small"
-                type="button"
-                onClick={() => (setLeaving(c.id), setTyped(''))}
-              >
+              <button class="plain" type="button" onClick={() => (setLeaving(c.id), setTyped(''))}>
                 Remove
               </button>
             )}
@@ -140,8 +136,7 @@ function Alerts() {
       <h2>Alerts</h2>
       <p>
         One message for one incident, after the second look. It says what, how many, since when,
-        why, and what to do. None of these has been sent to a real inbox by us yet, so send yourself
-        a test.
+        why, and what to do. Send yourself a test before you rely on it.
       </p>
       <Wrong words={error} />
       <ul class="rows">
@@ -298,7 +293,7 @@ function People({ me }: { me: Me }) {
             </span>
             {p.role !== 'owner' && (
               <button
-                class="quiet in small"
+                class="plain"
                 type="button"
                 onClick={() => void task.run(() => call('DELETE', `people/${p.id}`)).then(again)}
               >

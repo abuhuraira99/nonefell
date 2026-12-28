@@ -6,7 +6,6 @@ import { get, post, type IncidentView, type Rehearsed, type ReplayView } from '.
 import { Good, thingOf } from '../show/Goods.tsx';
 import { Dots } from './Dots.tsx';
 import { Homeward } from './Homeward.tsx';
-import { Walk } from './Walk.tsx';
 import { Arrived, go, since, useLoad, useTask, Waiting, Wrong } from './kit.tsx';
 
 const SURE = { sure: '', likely: 'Probably. ', possible: 'Perhaps. ' } as const;
@@ -43,6 +42,8 @@ export function Incident({
   const [trait, ...traits] = v.inCommon;
   // The drawing says it already.
   const proof = first?.evidence.filter((e) => !trait || !/^\d+ of \d+/.test(e)) ?? [];
+  // A second guess that says the same in other words is no second guess.
+  const second = others.filter((c) => c.step !== first?.step);
   const states = new Set(v.records.map((r) => (r.state === 'missing' ? missingOf(r.legs, v) : '')));
   // When all of them lack the same things it is said once.
   const alike = states.size === 1 ? [...states][0]! : '';
@@ -116,9 +117,6 @@ export function Incident({
               )}
               {trait && <Dots s={trait} many={v.promise.noun.many} />}
             </div>
-            <div class="place">
-              <Walk way={v.way} step={v.step} fallen={lost.length} noun={v.promise.noun.one} />
-            </div>
             {traits.length > 0 && (
               <div class="well">
                 <h3>They also share this</h3>
@@ -150,11 +148,11 @@ export function Incident({
                 <p>{v.mend}</p>
               </div>
             )}
-            {others.length > 0 && (
+            {second.length > 0 && (
               <div class="well">
                 <h3>If it isn’t that</h3>
                 <ul>
-                  {others.map((c) => (
+                  {second.map((c) => (
                     <li key={c.code}>{because(c, names)}</li>
                   ))}
                 </ul>

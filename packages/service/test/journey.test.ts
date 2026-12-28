@@ -39,7 +39,7 @@ describe('from connecting to confirmed', () => {
     expect(view.stream.total).toBe(200);
     expect(view.incidents).toHaveLength(1);
     const [incident] = view.incidents;
-    expect(incident!.headline).toBe("7 orders didn't arrive");
+    expect(incident!.headline).toBe('7 orders didn’t arrive');
     expect(incident!.because).toContain('contact_email');
     expect(incident!.step).toBe('Has email');
     expect(view.seeing.view).toBe('every-record');

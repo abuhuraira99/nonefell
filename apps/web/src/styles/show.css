@@ -941,22 +941,69 @@
   rotate: var(--lean, 0deg);
   transform-origin: 50% -30px;
 }
-.mending {
+.after {
   position: absolute;
   z-index: 3;
   left: clamp(28px, 3.4vw, 52px);
-  right: 28px;
-  top: calc(150px + var(--ground) + 82px);
+  right: calc(clamp(12px, 1.7vw, 24px) + 22px);
+  top: calc(150px + var(--ground) + 72px);
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 28px;
   animation: say 0.6s 0.5s var(--out) backwards;
 }
-.mending h2 {
-  font-size: 17px;
+.after ul {
+  display: flex;
+  gap: clamp(6px, 1.4vw, 22px);
+}
+.after li {
+  display: grid;
+  justify-items: center;
+  width: 92px;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: center;
+}
+.after li b {
+  margin-top: 6px;
+  color: var(--ink);
+  font-size: 15px;
+}
+.after li span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--tint);
+}
+.after li span svg:last-child {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  fill: var(--line);
+}
+.after li path[d^='m7.4'] {
+  fill: none;
+  stroke: var(--on-line);
+  stroke-width: 2.6;
+}
+.after > div {
+  flex: 0 1 360px;
+  padding: 18px 24px 20px;
+  border-radius: 28px;
+  background: var(--well);
+}
+.after h2 {
+  font-size: 18px;
   font-weight: 660;
 }
-.mending p {
-  max-width: 62ch;
-  margin-top: 3px;
-  line-height: 1.4;
+.after p {
+  margin-top: 4px;
+  line-height: 1.42;
 }
 @media (max-width: 1000px) and (min-width: 720px) {
   .week small {
@@ -975,8 +1022,16 @@
   }
 }
 @media (max-width: 719px) {
-  .mending {
-    top: calc(90px + var(--ground) + 96px);
+  .after {
+    left: 20px;
+    right: 20px;
+    top: calc(90px + var(--ground) + 88px);
+  }
+  .after ul {
+    display: none;
+  }
+  .after > div {
+    flex: 1;
   }
 }
 @media (max-width: 999px) and (min-width: 720px) {
@@ -1006,5 +1061,80 @@
   }
   .show[data-phase='log'] .say h1 span:last-child::after {
     content: ' Find them.';
+  }
+}
+@media (max-width: 1080px) and (min-width: 720px) {
+  .after {
+    flex-direction: column;
+    gap: 14px;
+  }
+  .after li {
+    width: 78px;
+  }
+  .after > div {
+    flex: none;
+    padding: 0;
+    background: none;
+  }
+}
+@media (max-height: 800px) and (min-width: 1081px) {
+  .after li {
+    font-size: 0;
+  }
+}
+.axis .band {
+  top: 0;
+  height: var(--ground);
+  transform: none;
+  background: color-mix(in oklch, var(--page-2) 34%, transparent);
+  border-radius: 26px 26px 0 0;
+}
+.plain {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--pill);
+  background: none;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.do .plain {
+  color: var(--on-page);
+}
+@media (min-width: 1000px) {
+  /* The button stands under the words that lead to it. */
+  .show[data-phase='log'] .do {
+    top: 262px;
+    left: clamp(20px, 3.4vw, 52px);
+    right: auto;
+  }
+  .show[data-phase='log'] .paper {
+    top: 342px;
+  }
+  .show[data-phase='log'] .letters {
+    top: 330px;
+  }
+}
+@media (max-width: 719px) {
+  .shelf {
+    right: 20px;
+  }
+  .shelf .pick {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+  .shelf .pick button {
+    padding: 0 4px;
+  }
+  .steps li[data-trouble='true'] b {
+    translate: -34px 0;
+  }
+  .do .plain {
+    color: var(--ink);
   }
 }

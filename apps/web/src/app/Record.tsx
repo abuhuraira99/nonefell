@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { clockFine, dayClock, plainTime, tail } from '../lib/words.ts';
+import { clock, dayClock, plainTime, tail } from '../lib/words.ts';
 import { Path, type PathStep, type Value } from '../path/Path.tsx';
 import { Good, machineOf, thingOf } from '../show/Goods.tsx';
 import { Arrow } from '../show/Order.tsx';
@@ -99,7 +99,9 @@ export function Record_({ client, flow, id }: { client: string; flow: string; id
               f.value ??
               (f.same && !same(f.name, f.same)
                 ? `same as ${tail(f.same)}`
-                : (KIND[f.kind] ?? f.kind)),
+                : f.kind === 'text' || f.kind === 'number'
+                  ? ''
+                  : (KIND[f.kind] ?? f.kind)),
             quiet: f.value === null,
             telling: telling(f.name),
           }));
@@ -110,7 +112,7 @@ export function Record_({ client, flow, id }: { client: string; flow: string; id
         id: s.id,
         name: s.name,
         machine: machineOf(s),
-        when: clockFine(x.at),
+        when: clock(x.at),
         does: s.action.charAt(0).toUpperCase() + s.action.slice(1),
         ms: x.ms,
         values: asked
@@ -165,7 +167,7 @@ export function Record_({ client, flow, id }: { client: string; flow: string; id
           : /row|sheet|record/i.test(d.noun.one)
             ? 'sheet'
             : 'printer',
-        when: leg.at ? clockFine(leg.at) : 'Not there',
+        when: leg.at ? clock(leg.at) : 'Not there',
         does: 'Looked up at the far end',
         ms: 500,
         values: [],

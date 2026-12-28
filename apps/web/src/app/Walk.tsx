@@ -27,7 +27,8 @@ export function Walk({
   const high = (k: number): number => [40, 50, 36, 52, 42, 46][k % 6]!;
   let line = `M${x(0)} ${top}`;
   for (let k = 1; k < n; k += 1) line += hop(x(k - 1), x(k), high(k));
-  const shown = Math.min(fallen, 6);
+  const shown = Math.min(fallen, 7);
+  const more = fallen > 7 ? fallen - 6 : 0;
   const things = Array.from({ length: shown }, (_, i) => {
     const mid = Math.min(
       WIDE - 20 - (shown - 1) * 19,
@@ -54,7 +55,7 @@ export function Walk({
       ))}
       {things.map((t, i) => (
         <i key={i} style={{ left: `${(t.x / WIDE) * 100}%`, top: `${t.y}px` }}>
-          <Good name={thingOf(noun)} size={28} />
+          {more > 0 && i === shown - 1 ? <b>+{more}</b> : <Good name={thingOf(noun)} size={28} />}
         </i>
       ))}
     </div>

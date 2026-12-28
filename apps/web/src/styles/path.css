@@ -58,6 +58,8 @@
 }
 .order .slab {
   position: relative;
+  /* Keeps the gap under the last bar inside the sheet. */
+  display: flow-root;
   border-radius: var(--r-sheet);
   background: var(--sheet);
   box-shadow: var(--shadow);
@@ -278,7 +280,7 @@
   gap: 16px;
   margin: 0 12px 12px;
   padding: 12px 12px 12px 26px;
-  border-radius: 36px;
+  border-radius: 26px;
   background: var(--tint);
 }
 .deed p {
@@ -365,5 +367,11 @@
     padding: 16px;
     border-radius: 28px;
     text-align: center;
+  }
+}
+@media (min-width: 1081px) {
+  .order .col:not(:first-child) > .values > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
 }

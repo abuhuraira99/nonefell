@@ -73,6 +73,27 @@ export interface Loom {
   readonly worth: readonly number[];
   readonly longest: number;
   readonly lost: readonly number[];
+  /** On the time line, how far down each lost one hangs, so that none covers another. */
+  readonly level: ReadonlyMap<number, number>;
+}
+
+/** The first row in which there is room. */
+function levels(threads: readonly Thread[], place: Place): Map<number, number> {
+  const out = new Map<number, number>();
+  const last: number[] = [];
+  const wide = place.width < 720 ? 40 : 46;
+  const x = (t: Thread): number =>
+    ((t.at - place.from) / (place.until - place.from)) * (place.right - place.left);
+  threads
+    .flatMap((t, i) => (t.lost ? [{ i, x: x(t) }] : []))
+    .sort((a, b) => a.x - b.x)
+    .forEach((t) => {
+      let row = last.findIndex((l) => t.x - l >= wide);
+      if (row < 0) row = Math.min(last.length, 3);
+      last[row] = t.x;
+      out.set(t.i, row);
+    });
+  return out;
 }
 
 export function makeLoom(threads: readonly Thread[], place: Place): Loom {
@@ -107,6 +128,7 @@ export function makeLoom(threads: readonly Thread[], place: Place): Loom {
     worth: ranks(threads.map((t) => t.worth)),
     longest: (times[Math.floor(times.length * 0.98)] ?? 1) * 1.08,
     lost: threads.flatMap((t, i) => (t.lost ? [i] : [])),
+    level: levels(threads, place),
   };
 }
 
@@ -208,7 +230,7 @@ export function weave(loom: Loom, i: number, how: Arrangement, whole = false): W
         put(
           s,
           bez(points[cut * 2]!, x1 + 10, x1 + 15, x1 + 15, u),
-          bez(top_, top_ - 16, top_ - 4, ground + 34, u),
+          bez(top_, top_ - 16, top_ - 4, ground + 40 + (loom.level.get(i) ?? 0) * 44, u),
         );
       }
     }

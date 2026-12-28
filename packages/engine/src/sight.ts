@@ -69,7 +69,7 @@ export function seeing(input: SeeingInput): Seeing {
     improve.unshift(clouded.map((d) => known.get(d.end)!.clouded!)[0]!);
     return {
       view: 'blind-after',
-      words: `Can't be sure about the ${clouded[0]!.noun.many} right now`,
+      words: `Can’t be sure about the ${clouded[0]!.noun.many} right now`,
       improve,
     };
   }

@@ -75,7 +75,7 @@ function App() {
   } else if (area === 'c') page = <Wrong words="There is no such client." />;
   return (
     <>
-      <Bar me={me} onOut={() => void post('logout').finally(() => setMe(null))} />
+      <Bar me={me} here={area ?? ''} onOut={() => void post('logout').finally(() => setMe(null))} />
       <main>{page}</main>
     </>
   );
@@ -90,7 +90,7 @@ function Weak({ client, flow }: { client: string; flow: string }) {
   return data ? <Result map={data.map} /> : <Waiting />;
 }
 
-function Bar({ me, onOut }: { me: Me | null; onOut?: () => void }) {
+function Bar({ me, here, onOut }: { me: Me | null; here?: string; onOut?: () => void }) {
   return (
     <header class="top">
       <a
@@ -102,8 +102,16 @@ function Bar({ me, onOut }: { me: Me | null; onOut?: () => void }) {
       </a>
       {me && (
         <nav aria-label="Control room">
-          {me.person.role !== 'reader' && <a href="#/">All flows</a>}
-          {me.person.role === 'owner' && <a href="#/settings">Settings</a>}
+          {me.person.role !== 'reader' && (
+            <a href="#/" aria-current={here === '' ? 'page' : undefined}>
+              All flows
+            </a>
+          )}
+          {me.person.role === 'owner' && (
+            <a href="#/settings" aria-current={here === 'settings' ? 'page' : undefined}>
+              Settings
+            </a>
+          )}
           <a
             href="#/"
             onClick={(e) => {

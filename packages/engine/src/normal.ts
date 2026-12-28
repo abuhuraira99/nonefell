@@ -1,6 +1,6 @@
 import { silence } from './stats.ts';
 
-/** Learned counts for each hour of the week in the flow's own time zone. */
+/** Learned counts for each hour of the week in the flow’s own time zone. */
 export interface Normal {
   readonly zone: string;
   /** 168 buckets, Monday 00:00 first. */

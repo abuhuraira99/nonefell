@@ -425,7 +425,7 @@ export class Strings {
       const t = loom.threads[i]!;
       ctx.globalAlpha = (count > 420 ? 0.4 : 0.72) * dim * this.seenLevel;
       ctx.strokeStyle = t.day % 2 ? inks.other : inks.thread;
-      ctx.lineWidth = t.lost ? fine * 1.7 : fine;
+      ctx.lineWidth = (t.lost ? fine * 1.7 : fine) * (this.now === 'when' ? 1.7 : 1);
       if (t.lost) {
         ctx.globalAlpha = 0.95 * this.seenLevel;
         ctx.strokeStyle = inks.strong;

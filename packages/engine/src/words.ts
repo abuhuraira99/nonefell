@@ -15,7 +15,7 @@ export const STATE_WORDS: Record<LegState | 'stranger', string> = {
   missing: 'missing',
   doubled: 'made twice',
   changed: 'arrived changed',
-  'cant-tell': "can't tell",
+  'cant-tell': 'can’t tell',
   'not-promised': 'not meant to arrive',
   stranger: 'came from nowhere',
 };
@@ -23,7 +23,7 @@ export const STATE_WORDS: Record<LegState | 'stranger', string> = {
 const noun = (p: Promise_, n: number): string => (n === 1 ? p.noun.one : p.noun.many);
 const field = (name: string): string => `“${name.split('.').pop()}”`;
 
-/** "7 orders didn't arrive" */
+/** "7 orders didn’t arrive" */
 export function headline(loss: Loss, { promise }: Names): string {
   const n = loss.records.length;
   const who = `${n.toLocaleString('en-US')} ${noun(promise, n)}`;
@@ -33,7 +33,7 @@ export function headline(loss: Loss, { promise }: Names): string {
   const only = loss.ends.length < promise.to.length;
   switch (loss.state) {
     case 'missing':
-      return only ? `${who} got no ${things}` : `${who} didn't arrive`;
+      return only ? `${who} got no ${things}` : `${who} didn’t arrive`;
     case 'late':
       return `${who} ${n === 1 ? 'is' : 'are'} late`;
     case 'doubled':
@@ -41,7 +41,7 @@ export function headline(loss: Loss, { promise }: Names): string {
     case 'changed':
       return `${who} arrived with a wrong or empty value`;
     default:
-      return `${who} can't be followed`;
+      return `${who} can’t be followed`;
   }
 }
 
@@ -55,7 +55,7 @@ export function because(cause: Cause, names: Names): string {
   const { one, many } = names.promise.noun;
   switch (cause.code) {
     case 'filter-stops-them':
-      return `They stopped at ${at}. The condition didn't match, so the flow quietly ended for them.`;
+      return `They stopped at ${at}. The condition didn’t match, so the flow quietly ended for them.`;
     case 'field-renamed':
       return `${cause.step ? `They stopped at ${at}. ` : ''}The field ${field(cause.field ?? '')} is called ${cause.now ? field(cause.now) : 'something else'} now.`;
     case 'error-in-success':
@@ -127,14 +127,14 @@ export function because(cause: Cause, names: Names): string {
   }
 }
 
-/** What to change in the flow, so that the next one doesn't fall as well. */
+/** What to change in the flow, so that the next one doesn’t fall as well. */
 export function mend(cause: Cause, names: Names): string {
   const at = cause.step ? `“${names.step(cause.step)}”` : 'the flow';
   const { one, many } = names.promise.noun;
   const f = field(cause.field ?? '');
   switch (cause.code) {
     case 'filter-stops-them':
-      return `Look at the condition in ${at}, and lead the ${many} that don't match to a place where somebody sees them.`;
+      return `Look at the condition in ${at}, and lead the ${many} that don’t match to a place where somebody sees them.`;
     case 'field-renamed':
       return cause.now
         ? `Change ${f} to ${field(cause.now)} in ${at}.`

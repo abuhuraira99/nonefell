@@ -1030,7 +1030,14 @@ async function flowRead(
           flow.id,
           'ask',
         ),
-        stream: stream(store, flow.id, from, until, way.length > 0 ? way : steps.map((x) => x.id)),
+        stream: stream(
+          store,
+          flow.id,
+          from,
+          until,
+          way.length > 0 ? way : steps.map((x) => x.id),
+          promise,
+        ),
         way,
       },
     };
@@ -1238,7 +1245,7 @@ const found = <T>(work: () => T): T => {
 };
 
 /** A readable name for a record, when a kept field allows it. Otherwise its time has to do. */
-function labelOf(r: DepartureRow, promise: Promise_): string | null {
+function labelOf(r: Pick<DepartureRow, 'cells'>, promise: Promise_): string | null {
   const cells = JSON.parse(r.cells) as Record<string, { v?: string }>;
   const id = promise.to.find((d) => d.identity)?.identity?.from;
   return (id && cells[id]?.v) || null;
@@ -1274,6 +1281,7 @@ function stream(
   from: number,
   until: number,
   steps: readonly string[],
+  promise: Promise_,
 ): unknown {
   const { db } = store;
   const place = new Map(steps.map((x, i) => [x, i]));
@@ -1298,7 +1306,17 @@ function stream(
     r.state ?? 'on-way',
     where.get(r.id) ?? -1,
     Math.max(0, ...[...(r.legs ?? '').matchAll(/"tookMs":(\d+)/g)].map((m) => Number(m[1]))),
+    ...(r.state === 'landed' ? [] : [nameFor(r.id)]),
   ];
+  const nameFor = (id: string): string | null =>
+    labelOf(
+      db.one<{ cells: string }>(
+        'SELECT cells FROM departures WHERE flow = ? AND id = ?',
+        flow,
+        id,
+      )!,
+      promise,
+    );
   if (total <= 3_000) {
     return {
       total,

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   handover,
   handoverMarkdown,
@@ -138,6 +138,17 @@ export function Result({ map, onAgain }: { map: FlowMap; onAgain?: () => void })
   const [view, setView] = useState<'spots' | 'page'>('spots');
   const [seen, setSeen] = useState<number | null>(null);
   const strip = useRef<HTMLDivElement>(null);
+  // A flow a little too long for the window is drawn a little smaller. A much longer one scrolls.
+  const [fit, setFit] = useState(1);
+  useLayoutEffect(() => {
+    const e = strip.current;
+    if (!e) return undefined;
+    const look = (): void => setFit(Math.max(0.7, Math.min(1, e.clientWidth / drawn.width)));
+    look();
+    const watch = new ResizeObserver(look);
+    watch.observe(e);
+    return () => watch.disconnect();
+  }, [drawn.width]);
   const name = new Map(map.steps.map((s) => [s.id, s.name]));
   const real = findings.filter((f) => f.likelihood !== 'worth-knowing').length;
   const show = (i: number): void => {
@@ -145,8 +156,8 @@ export function Result({ map, onAgain }: { map: FlowMap; onAgain?: () => void })
     const spot = drawn.spots.find((s) => s.step.id === findings[i]!.step);
     if (spot && strip.current)
       strip.current.scrollTo({
-        left: spot.x - strip.current.clientWidth / 2,
-        top: spot.y - 220,
+        left: spot.x * fit - strip.current.clientWidth / 2,
+        top: spot.y * fit - 220,
         behavior: 'smooth',
       });
   };
@@ -178,11 +189,8 @@ export function Result({ map, onAgain }: { map: FlowMap; onAgain?: () => void })
         role="group"
         aria-label={`The workflow drawn as ${map.steps.length} steps. The list below says the same in words.`}
       >
-        <div style={{ width: `${drawn.width}px`, height: `${drawn.height}px` }}>
+        <div style={{ width: `${drawn.width}px`, height: `${drawn.height}px`, zoom: fit }}>
           <svg width={drawn.width} height={drawn.height} aria-hidden="true">
-            {drawn.grounds.map((e) => (
-              <path key={e.y} class="soil" d={`M${e.x0 - 52} ${e.y + 3}H${e.x1 + 52}`} />
-            ))}
             {drawn.hops.map((h, i) => (
               <path key={i} class={h.kind} d={h.d} />
             ))}
@@ -220,7 +228,7 @@ export function Result({ map, onAgain }: { map: FlowMap; onAgain?: () => void })
           value={view}
           onPick={setView}
           choices={[
-            { id: 'spots', words: `Weak spots ${findings.length}` },
+            { id: 'spots', words: 'Weak spots' },
             { id: 'page', words: 'Handover page' },
           ]}
         />

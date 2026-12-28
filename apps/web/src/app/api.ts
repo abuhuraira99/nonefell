@@ -142,7 +142,8 @@ export interface FlowView {
   readonly way: readonly string[];
   readonly stream: {
     readonly total: number;
-    readonly each: readonly (readonly [string, number, State, number, number])[];
+    /** ID, time, state, last step reached, how long it took, and its name if it may be read. */
+    readonly each: readonly (readonly [string, number, State, number, number, (string | null)?])[];
     readonly slices: readonly number[] | null;
   };
 }

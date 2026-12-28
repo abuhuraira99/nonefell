@@ -113,7 +113,7 @@ export function orderFlow(o: FlowOptions): Json {
     node('Send receipt', 'emailSend', 1100, {
       toEmail: `=${from('customer.email')}`,
       subject: `=Your order ${from('number')}`,
-      text: `=${o.greeting} ${from('customer.first')}, your order came to ${from('total')}.`,
+      text: `=${o.greeting} ${from('customer.first')}, your order came to ${from('total').replace(' }}', '.toFixed(2) }}')}.`,
     }),
   ];
   const names = nodes.map((n) => String(n['name']));

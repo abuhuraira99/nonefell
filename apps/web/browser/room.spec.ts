@@ -10,7 +10,7 @@ const enter = async (page: Page): Promise<void> => {
 
 test('from the alarm to seven orders put back', async ({ page }) => {
   await enter(page);
-  await page.getByRole('link', { name: /7 orders didn't arrive/ }).click();
+  await page.getByRole('link', { name: /7 orders didn’t arrive/ }).click();
   await page.getByRole('button', { name: 'See why' }).click();
   await expect(page.locator('.reasons')).toContainText('contact_email');
   await page.getByRole('button', { name: 'Put the 7 back' }).click();
@@ -20,12 +20,12 @@ test('from the alarm to seven orders put back', async ({ page }) => {
     timeout: 60_000,
   });
   await page.goto('/app/#/');
-  await expect(page.getByRole('link', { name: /7 orders didn't arrive/ })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /7 orders didn’t arrive/ })).toHaveCount(0);
 });
 
 test('values stay hidden until somebody asks', async ({ page }) => {
   await enter(page);
-  await page.getByRole('link', { name: /12 orders didn't arrive/ }).click();
+  await page.getByRole('link', { name: /12 orders didn’t arrive/ }).click();
   await page.getByRole('button', { name: 'See why' }).click();
   await page.locator('.fell a').first().click();
   await expect(page.locator('.path')).toBeVisible();

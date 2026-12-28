@@ -79,23 +79,41 @@ export function Sheet({ r }: { r: ReportView }) {
   const t = r.totals;
   const [first] = r.flows;
   const many = r.flows.length === 1 && first ? first.noun.many : 'records';
-  const story =
-    t.followed === 0
-      ? `Nothing came in during ${monthName(r.month)}.`
-      : t.lost === 0
-        ? `Every one of the ${count(t.followed)} ${many} reached its place.`
-        : `${count(t.followed)} ${many} came in. ${count(t.lost)} went wrong on the way${t.putBack > 0 ? `, and ${t.putBack === t.lost ? 'all of them' : count(t.putBack)} ${t.putBack === 1 ? 'was' : 'were'} put back` : ''}.`;
   return (
     <article class="month">
-      <h2>{t.lost === 0 && t.followed > 0 ? 'None fell.' : monthName(r.month)}</h2>
+      <h2>
+        {t.followed === 0
+          ? 'A quiet month'
+          : t.lost === 0
+            ? 'None fell.'
+            : t.putBack === t.lost
+              ? 'All of them arrived in the end'
+              : `${count(t.lost - t.putBack)} still missing`}
+      </h2>
       <p class="story-line">
-        {story}
-        {r.running && ' The month isn’t over yet.'}
+        {monthName(r.month)}
+        {r.running && ', so far'}. {t.followed === 0 && 'Nothing came in.'}
       </p>
-      {r.flows.map((f) => (
+      {t.followed > 0 && (
+        <dl class="three">
+          <div>
+            <dt>{many} came in</dt>
+            <dd>{count(t.followed)}</dd>
+          </div>
+          <div>
+            <dt>went wrong on the way</dt>
+            <dd>{count(t.lost)}</dd>
+          </div>
+          <div>
+            <dt>put back</dt>
+            <dd>{count(t.putBack)}</dd>
+          </div>
+        </dl>
+      )}
+      {r.flows.map((f, i) => (
         <section key={f.id} class="flow-month">
           <h3>{f.name}</h3>
-          <p>{f.promise}</p>
+          {(i === 0 || r.flows[i - 1]!.promise !== f.promise) && <p>{f.promise}</p>}
           <Month days={f.days} month={r.month} />
           <p class="count">
             <b>{count(f.landed)}</b> of {count(f.followed)} landed
@@ -132,7 +150,12 @@ export function Sheet({ r }: { r: ReportView }) {
 
 /** One hop per day. A day on which something is still missing dips under the line. */
 function Month({ days, month }: { days: ReportView['flows'][number]['days']; month: string }) {
-  const n = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
+  const end = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
+  const busy = days.filter((d) => d.followed > 0).map((d) => Number(d.day.slice(8)));
+  // Days before the flow was followed have nothing to say. Ten are the least that still look like a line.
+  const last = month === new Date().toISOString().slice(0, 7) ? Math.max(...busy, 1) : end;
+  const start = Math.max(1, Math.min(Math.min(...busy, last), last - 9));
+  const n = Math.max(10, last - start + 1);
   const by = new Map(days.map((d) => [Number(d.day.slice(8)), d]));
   const most = Math.max(1, ...days.map((d) => d.followed));
   const w = 1000 / n;
@@ -145,7 +168,7 @@ function Month({ days, month }: { days: ReportView['flows'][number]['days']; mon
       aria-label={`Records per day in ${monthName(month)}`}
     >
       {Array.from({ length: n }, (_, i) => {
-        const d = by.get(i + 1);
+        const d = by.get(start + i);
         const x = i * w;
         if (!d || d.followed === 0)
           return <path key={i} class="idle" d={`M${x + 5} ${y}H${x + w - 5}`} />;
@@ -157,7 +180,7 @@ function Month({ days, month }: { days: ReportView['flows'][number]['days']; mon
               class="hop"
               d={`M${x + 3} ${y}C${x + w * 0.24} ${y - high * 1.33} ${x + w * 0.76} ${y - high * 1.33} ${x + w - 3} ${y}`}
             >
-              <title>{`${i + 1}: ${d.landed} of ${d.followed} landed`}</title>
+              <title>{`${start + i}: ${d.landed} of ${d.followed} landed`}</title>
             </path>
             {gone > 0 && (
               <>
@@ -168,11 +191,13 @@ function Month({ days, month }: { days: ReportView['flows'][number]['days']; mon
           </g>
         );
       })}
-      {[1, 8, 15, 22, n].map((d) => (
-        <text key={d} x={(d - 0.5) * w} y="160">
-          {d}
-        </text>
-      ))}
+      {Array.from({ length: n }, (_, i) => i)
+        .filter((i) => i % Math.ceil(n / 10) === 0)
+        .map((i) => (
+          <text key={i} x={(i + 0.5) * w} y="160">
+            {start + i}
+          </text>
+        ))}
     </svg>
   );
 }

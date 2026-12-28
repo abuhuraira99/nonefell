@@ -74,7 +74,7 @@
     --strong: #ffd9b8;
     --fallen: #ffcf9f;
     --falling: #ffb66e;
-    --fallen-tint: #4b3a55;
+    --fallen-tint: #2c4078;
     --line: #5b9bff;
     --on-line: #0a1a40;
     --press: #e8f0ff;
@@ -82,5 +82,14 @@
     --on-press: #0a2a66;
     --shadow: 0 26px 60px -30px rgb(0 6 26 / 0.8);
     color-scheme: dark;
+  }
+}
+@media screen and (prefers-color-scheme: dark) {
+  .goods button,
+  .goods.plain a,
+  .walk i,
+  .ball > *,
+  .disc {
+    box-shadow: inset 0 0 0 2px var(--draw-c);
   }
 }

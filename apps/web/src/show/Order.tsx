@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { clock, clockFine, day, money, tail, plainTime } from '../lib/words.ts';
+import { clock, day, money, tail, plainTime } from '../lib/words.ts';
 import { Path, type PathStep, type Value } from '../path/Path.tsx';
 import { preview, putBack, type Back, type Made } from './ask.ts';
 import { Good, machineOf } from './Goods.tsx';
@@ -115,7 +115,7 @@ export function Order({
         id: s.id,
         name: s.name,
         machine: machineOf(s),
-        when: visit ? clockFine(visit.at) : lost ? 'Not reached' : 'Put back',
+        when: visit ? clock(visit.at) : lost ? 'Not reached' : 'Put back',
         does: cap(s.action.replace(/body\./g, '')),
         ms: visit?.ms ?? 400,
         values: noun ? [] : fresh.map(value),

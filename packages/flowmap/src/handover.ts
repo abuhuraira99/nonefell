@@ -45,7 +45,7 @@ const INNER = new Set([
   'handler',
 ]);
 
-/** The page you leave behind when the flow becomes someone else's job. */
+/** The page you leave behind when the flow becomes someone else’s job. */
 export function handover(map: FlowMap, findings: readonly Finding[]): Handover {
   const g = graphOf(map);
   const ordered = [...map.steps].sort(
@@ -91,7 +91,7 @@ function summary(start: Step | undefined, effects: readonly Step[], map: FlowMap
           ? 'When a call comes in'
           : `When something new arrives in ${start.app}`;
   if (effects.length === 0)
-    return `${begin}, this flow reads and prepares data. It doesn't write or send anything.`;
+    return `${begin}, this flow reads and prepares data. It doesn’t write or send anything.`;
   const does = [
     ...new Set(effects.map((s) => (s.kind === 'call' ? s.action : `${s.action} in ${s.app}`))),
   ].map((t) => t.replace(/sends an? (email|message) in (?:Email|Gmail)/, 'sends an $1'));
@@ -204,7 +204,7 @@ function checks(
     .map((f) => {
       const later = after(g, f.step).find(isEffect);
       return {
-        when: later ? `“${later.name}” didn't happen for some records` : 'Some records are missing',
+        when: later ? `“${later.name}” didn’t happen for some records` : 'Some records are missing',
         look: `${f.title}. ${f.fix}`,
         step: name.get(f.step)!,
       };

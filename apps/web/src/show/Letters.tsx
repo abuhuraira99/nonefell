@@ -31,7 +31,7 @@ export function Letters({ week, on }: { week: Made | null; on: boolean }) {
     setShown(0);
     if (!week || !on) return undefined;
     const quick = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const timers = [700, 2_300, 4_200].map((ms, i) =>
+    const timers = [400, 1_100, 1_900].map((ms, i) =>
       setTimeout(() => setShown(i + 1), quick ? 0 : ms),
     );
     return () => timers.forEach(clearTimeout);

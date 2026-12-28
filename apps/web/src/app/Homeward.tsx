@@ -65,7 +65,7 @@ export function Homeward({
         x: wide - land + 12 + (Math.floor(i / 3) + 0.5) * (size + 4),
         y: GROUND - size / 2 - (i % 3) * (size - 6),
       };
-      let d = `M${x} ${y}C${x} ${GROUND} ${xs[at]! + 40} ${GROUND + 30} ${xs[at]} ${top - size / 2}`;
+      let d = `M${x} ${y}C${x} ${GROUND} ${xs[at]! + 70} ${GROUND + 30} ${xs[at]} ${top - size / 2}`;
       for (let k = at + 1; k < n; k += 1) d += `${hop(xs[k - 1]!, xs[k]!, k)}${top - size / 2}`;
       return { d: `${d}${hop(last, home.x, n)}${home.y}`, x, y };
     });
@@ -89,7 +89,7 @@ export function Homeward({
                   <path
                     key={t.id}
                     class="string"
-                    d={`M${lay.from} ${lay.top}C${lay.from + 34} ${lay.top - 8} ${lay.from + 44} ${GROUND - 20} ${lay.from + 44} ${GROUND + 10}S${lay.roads[i]!.x} ${GROUND + 20} ${lay.roads[i]!.x} ${lay.roads[i]!.y - lay.size / 2}`}
+                    d={`M${lay.from} ${lay.top}C${lay.from + 50} ${lay.top - 8} ${lay.from + (wide < 640 ? 40 : 70)} ${GROUND - 20} ${lay.from + (wide < 640 ? 40 : 70)} ${GROUND + 10}S${lay.roads[i]!.x} ${GROUND + 20} ${lay.roads[i]!.x} ${lay.roads[i]!.y - lay.size / 2}`}
                   />
                 ),
             )}

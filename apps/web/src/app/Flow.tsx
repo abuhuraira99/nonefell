@@ -27,18 +27,25 @@ const WORDS: Record<State, string> = {
 export function threadsFrom(
   v: FlowView,
   steps: number,
-): { threads: Thread[]; ids: (string | null)[]; states: State[] } {
+): { threads: Thread[]; ids: (string | null)[]; states: State[]; names: (string | null)[] } {
   const first = startOfDay(v.from);
-  const rows: { id: string | null; at: number; state: State; reached: number; ms: number }[] =
-    v.stream.each
-      .filter((r) => r[2] !== 'on-way')
-      .map(([id, at, state, reached, ms]) => ({
-        id,
-        at,
-        state,
-        reached: reached < 0 ? 0 : reached,
-        ms,
-      }));
+  const rows: {
+    id: string | null;
+    at: number;
+    state: State;
+    reached: number;
+    ms: number;
+    name: string | null;
+  }[] = v.stream.each
+    .filter((r) => r[2] !== 'on-way')
+    .map(([id, at, state, reached, ms, name]) => ({
+      name: name ?? null,
+      id,
+      at,
+      state,
+      reached: reached < 0 ? 0 : reached,
+      ms,
+    }));
   if (v.stream.slices) {
     const landed = v.stream.slices.reduce((a, b) => a + b, 0);
     const width = (v.until - v.from) / v.stream.slices.length;
@@ -50,6 +57,7 @@ export function threadsFrom(
         owed -= 1;
         rows.push({
           id: null,
+          name: null,
           at: v.from + width * (i + (owed % 1)),
           state: 'landed',
           reached: steps - 1,
@@ -72,6 +80,7 @@ export function threadsFrom(
     })),
     ids: rows.map((r) => r.id),
     states: rows.map((r) => r.state),
+    names: rows.map((r) => r.name),
   };
 }
 
@@ -148,7 +157,7 @@ function Drawn({
     .filter((r) => r[2] !== 'landed')
     .map((r) => r[0] + r[2])
     .join()}|${v.from}`;
-  const { threads, ids, states } = useMemo(
+  const { threads, ids, states, names } = useMemo(
     () => threadsFrom(v, steps.length),
     [mark, steps.length],
   );
@@ -250,7 +259,7 @@ function Drawn({
                   : 'None fell.'}
           </h1>
           <p>
-            {v.name}.{' '}
+            {open.length === 0 && `${v.name}. `}
             {v.stream.total > 0 &&
               `${count(v.stream.total - wrong - onWay)} of ${count(v.stream.total)} landed. `}
             {onWay > 0 && `${count(onWay)} on ${onWay === 1 ? 'its' : 'their'} way. `}
@@ -324,15 +333,15 @@ function Drawn({
             >
               <a
                 href={`#/${base.replace('/flows/', '/f/')}/r/${encodeURIComponent(ids[i]!)}`}
-                aria-label={`${dayClock(threads[i]!.at)}, ${WORDS[states[i]!]}`}
+                aria-label={`${names[i] ?? ''} ${dayClock(threads[i]!.at)}, ${WORDS[states[i]!]}`}
                 onFocus={() => strings.current?.choose(i)}
                 onPointerEnter={() => setSeen(i)}
               >
                 <Good name={thingOf(v.promise.noun.one)} size={44} />
               </a>
               <span aria-hidden="true">
-                <b>{dayClock(threads[i]!.at)}</b>
-                {WORDS[states[i]!]}
+                <b>{names[i] ?? dayClock(threads[i]!.at)}</b>
+                {names[i] ? dayClock(threads[i]!.at) : WORDS[states[i]!]}
               </span>
             </li>
           ))}

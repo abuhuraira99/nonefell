@@ -119,7 +119,11 @@ function Calm({ f, client, now }: { f: FlowLine; client: string; now: number }) 
                 : `${count(f.landed)} of ${count(f.followed)} landed`}
         </span>
         <span class="when">
-          {f.looked ? `looked ${since(f.looked, now)}` : 'not looked at yet'}
+          {!f.looked
+            ? 'not looked at yet'
+            : now - f.looked > 300_000
+              ? `looked ${since(f.looked, now)}`
+              : ''}
         </span>
       </a>
     </li>

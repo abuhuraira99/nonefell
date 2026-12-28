@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import type { Arrangement } from '../carry/paths.ts';
 import { makeHarp } from '../carry/sound.ts';
 import { Strings } from '../carry/strings.ts';
-import { count } from '../lib/words.ts';
+import { count, money } from '../lib/words.ts';
 import { Long, Share, When } from './Answers.tsx';
 import { makeWeek, putBack, type Made, type RunLog } from './ask.ts';
 import { Good, Machine, machineOf } from './Goods.tsx';
@@ -11,7 +11,7 @@ import { Letters, Thanks } from './Letters.tsx';
 import { Log } from './Log.tsx';
 import { Order } from './Order.tsx';
 import { Pick } from './Pick.tsx';
-import { ago, Clash, first, plain, Tale, weekday } from './Story.tsx';
+import { Clash, first, plain, Tale, weekday } from './Story.tsx';
 
 type Phase = 'log' | 'follow' | 'found' | 'back' | 'landed';
 const pause = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -301,7 +301,7 @@ export function Show() {
                 {phase === 'found'
                   ? box.width < 720
                     ? full(week.loss.because)
-                    : `The first one fell on ${weekday(early.at)}, ${ago(week.now - early.at)} ago. Every run said success, so nobody was told.`
+                    : `Worth ${money(week.records.filter((r) => week.loss.records.includes(r.id)).reduce((n, r) => n + r.total, 0))} together. The first one fell on ${weekday(early.at)}, and every run said success.`
                   : 'One at a time. Each place is looked at first, so nothing is made twice.'}
               </p>
             </div>
@@ -412,9 +412,28 @@ export function Show() {
           </aside>
         )}
         {week && phase === 'landed' && how === 'carry' && seen === null && (
-          <div class="mending">
-            <h2>So that the next one doesn’t fall</h2>
-            <p>{week.loss.mend}</p>
+          <div class="after">
+            <ul>
+              {week.records
+                .filter((r) => week.loss.records.includes(r.id))
+                .map((r) => (
+                  <li key={r.id}>
+                    <span>
+                      <Good name={r.item} size={40} />
+                      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                        <circle cx="12" cy="12" r="12" />
+                        <path d="m7.400 12.400 3.200 3.200 6-6.600" />
+                      </svg>
+                    </span>
+                    <b>{first(r.name)}</b>
+                    {plain(r.item)}
+                  </li>
+                ))}
+            </ul>
+            <div>
+              <h2>So that the next one doesn’t fall</h2>
+              <p>{week.loss.mend}</p>
+            </div>
           </div>
         )}
         {week && (phase === 'back' || phase === 'landed') && <Thanks week={week} ids={back} />}
@@ -470,11 +489,11 @@ export function Show() {
             </button>
           )}
           {(phase === 'follow' || phase === 'found') && (
-            <button class="quiet" type="button" onClick={toLog}>
+            <button class="plain" type="button" onClick={toLog}>
               Back to the log
             </button>
           )}
-          {shown && (
+          {(phase === 'found' || phase === 'back') && (
             <button
               class="quiet round"
               type="button"

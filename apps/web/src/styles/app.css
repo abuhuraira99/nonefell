@@ -1370,3 +1370,82 @@ select {
 .add .acts {
   justify-content: flex-start;
 }
+.plain {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+/* The big figure first, the drawing small beside it. */
+.trouble .walk {
+  zoom: 0.72;
+}
+.trouble a {
+  grid-template-columns: 332px minmax(0, 1fr) auto;
+}
+.trouble b {
+  font-size: 29px;
+  line-height: 1.15;
+}
+.walk i b {
+  font-size: 15px;
+}
+.incident .reasons:has(.shared) {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+.incident .dots {
+  max-width: none;
+}
+.how-page .scene {
+  padding-block: 0;
+}
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 26px -20px 0;
+}
+.three > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: 18px 22px 20px;
+  border-radius: 26px;
+  background: var(--well);
+}
+.three dd {
+  font-size: clamp(30px, 3.6vw, 48px);
+  font-weight: 680;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+.three dt {
+  color: var(--ink-2);
+}
+@media (max-width: 860px) {
+  .trouble .walk {
+    zoom: 0.62;
+  }
+  .trouble a {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .incident .reasons:has(.shared) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 719px) {
+  .trouble a {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .three {
+    margin-inline: -10px;
+  }
+  .three > div {
+    padding: 14px 14px 16px;
+  }
+}

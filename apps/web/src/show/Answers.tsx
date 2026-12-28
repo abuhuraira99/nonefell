@@ -17,6 +17,19 @@ export function When({ week, place }: { week: Made; place: Place }) {
   const moment = week.loss.raw.culprit?.at;
   return (
     <ol class="axis">
+      {days
+        .filter((_, i) => i % 2 === 0)
+        .map((t) => (
+          <li
+            key={`band${t}`}
+            class="band"
+            aria-hidden="true"
+            style={{
+              left: `${x(t)}px`,
+              width: `${Math.min(x(t + 86_400_000), place.right) - x(t)}px`,
+            }}
+          />
+        ))}
       {days.map((t) => {
         const noon = x(t + 43_200_000);
         return (
