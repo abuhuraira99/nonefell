@@ -7,7 +7,11 @@ import { loadPair, score, type Score } from './score.ts';
  * Judges the recorded runs and writes the figures down.
  *
  *   node lab/report.ts own     the builder's own 26 failures
- *   node lab/report.ts sealed  the 15 designed by someone else
+ *   node lab/report.ts sealed  the 15 designed by someone else, with today's engine
+ *
+ * docs/measured/sealed.json holds the first score, taken before anybody who
+ * works on the engine had read the cases. It is never written again. Later
+ * scores go to sealed-later.json, because by then the answers were known.
  */
 const set = process.argv[2] === 'sealed' ? 'sealed' : 'own';
 const cases: readonly LabCase[] =
@@ -22,7 +26,10 @@ for (const c of cases) {
   scores.push(score(c, ...pair));
 }
 const slim = scores.map(({ promise: _p, result: _r, ...s }) => s);
-writeFileSync(`docs/measured/${set}.json`, `${JSON.stringify(slim, null, 1)}\n`);
+writeFileSync(
+  `docs/measured/${set === 'own' ? 'own' : 'sealed-later'}.json`,
+  `${JSON.stringify(slim, null, 1)}\n`,
+);
 for (const s of slim) {
   console.log(
     `${s.id.padEnd(26)} found ${String(s.found).padStart(3)}/${String(s.lost).padEnd(3)} wrong ${String(s.wrong).padStart(2)} false ${s.falseAlarms}/${s.healthyRecords} step ${s.stepRight ? 'right' : `NO (${s.saidStep})`} cause ${s.causeRight ? 'right' : `NO (${s.said}${s.causeListed ? ', right one listed' : ''})`}`,
