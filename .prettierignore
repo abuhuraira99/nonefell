@@ -1,0 +1,11 @@
+node_modules
+**/dist
+local
+.data
+package-lock.json
+LICENSE
+PROGRESS.md
+HANDOVER.md
+**/fixtures/**
+**/golden/**
+test-results
