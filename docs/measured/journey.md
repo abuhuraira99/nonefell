@@ -11,7 +11,7 @@ Printed by `node lab/journey.ts` with n8n 2.49.9 on this computer. The shop, the
   yes: all thirty landed and nothing is reported
 4. Someone edits the condition in n8n: “email” becomes “mail”
   yes: n8n calls all six runs a success
-5. Found: 6 orders didn't arrive. They stopped at “Has email”. The condition didn't match, so the flow quietly ended for them.
+5. Found: 6 orders didn’t arrive. They stopped at “Has email”. The condition didn’t match, so the flow quietly ended for them.
   yes: exactly the six lost orders are named
   yes: the step is named
   yes: the change that caused it is named
