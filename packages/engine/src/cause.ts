@@ -9,11 +9,28 @@ import {
   texts,
   upstream,
 } from '@nonefell/flowmap';
-import type { Arrival, Departure, Judgement, Leg, LegState, Promise_, RunTrace } from './types.ts';
+import type {
+  Arrival,
+  Departure,
+  FieldChange,
+  Judgement,
+  Leg,
+  LegState,
+  Promise_,
+  RunTrace,
+} from './types.ts';
 import { isBlank } from './cells.ts';
 import { contrast, likeness, whoseValue, type Shared } from './contrast.ts';
 import { fisher } from './stats.ts';
-import { lastSeenWith, RunIndex, stopOf, trailOf, type Stop, type Trail } from './trace.ts';
+import {
+  firstSeenWith,
+  lastSeenWith,
+  RunIndex,
+  stopOf,
+  trailOf,
+  type Stop,
+  type Trail,
+} from './trace.ts';
 
 export type CauseCode =
   | 'filter-stops-them'
@@ -42,6 +59,12 @@ export type CauseCode =
   | 'step-failed'
   | 'slow'
   | 'removed-later'
+  | 'mixed-up'
+  | 'changed-there'
+  | 'lost-zeros'
+  | 'rounded'
+  | 'cut-short'
+  | 'reader-skips'
   | 'unknown';
 
 export type Certainty = 'sure' | 'likely' | 'possible';
@@ -100,7 +123,7 @@ export interface CauseInput {
 
 const BAD: ReadonlySet<LegState> = new Set(['missing', 'late', 'doubled', 'changed']);
 const LOGIN =
-  /unauthori[sz]ed|forbidden|expired|invalid.{0,12}(?:token|key|credential|grant)|token.{0,20}(?:invalid|revoked|expired)|not logged in|please (?:log|sign) in|\b40[13]\b|authenticat|permission denied/i;
+  /unauthori[sz]ed|forbidden|expired|invalid.{0,12}(?:token|key|credential|grant)|token.{0,20}(?:invalid|revoked|expired)|not logged in|please (?:log|sign) in|sign-in page|\b40[13]\b|authenticat|permission denied/i;
 
 interface Case {
   readonly d: Departure;
@@ -303,7 +326,21 @@ function stopped(
   culprit: Culprit | undefined,
   all: (w: string) => string,
 ): Cause[] {
-  const base = { step: stop.step, evidence: [all('went in here and none came out on the way on')] };
+  const base = {
+    step: stop.step,
+    evidence: [all('went in here and none came out on the way on')],
+  };
+  if (step?.onlyFirst)
+    return [
+      {
+        ...base,
+        code: 'cut-off',
+        certainty: 'sure',
+        evidence: [
+          'It is set to run once, so it handles the first record and leaves out the others',
+        ],
+      },
+    ];
   switch (step?.kind) {
     case 'filter':
     case 'switch': {
@@ -439,10 +476,28 @@ function doubled(cases: readonly Case[]): Cause[] {
   return out;
 }
 
+/** The kinds of damage in a group, most frequent first. */
+function tally(cases: readonly Case[]): { change: FieldChange; of: Case[] }[] {
+  const kinds = new Map<string, { change: FieldChange; of: Case[] }>();
+  for (const c of cases) {
+    for (const change of c.leg.changes ?? []) {
+      const id = `${change.from}>${change.to}|${change.how}`;
+      const known = kinds.get(id);
+      if (known) known.of.push(c);
+      else kinds.set(id, { change, of: [c] });
+    }
+  }
+  return [...kinds.values()].sort((a, b) => b.of.length - a.of.length);
+}
+
+function ownersOf(departures: readonly Departure[], field: string): Set<string> {
+  return new Set(departures.flatMap((d) => (isBlank(d.cells[field]) ? [] : [d.cells[field]!.p])));
+}
+
 function changed(cases: readonly Case[], shared: readonly Shared[], input: CauseInput): Cause[] {
   const out: Cause[] = [];
   const arrivals = new Map(input.arrivals.map((a) => [a.id, a]));
-  const { leg, trail, d } = cases[0]!;
+  const { leg, d } = cases[0]!;
   const target = input.targets?.[leg.end];
   const base = target ? { step: target } : {};
   const destination = input.promise.to.find((t) => t.end === leg.end);
@@ -459,58 +514,101 @@ function changed(cases: readonly Case[], shared: readonly Shared[], input: Cause
       certainty: 'sure',
       evidence: ['Something arrived with every field empty'],
     });
-  for (const c of leg.changes ?? []) {
-    if (c.how === 'literal')
+  for (const { change: c, of } of tally(cases)) {
+    const one = of[0]!;
+    const cells = arrivals.get(one.leg.arrivals[0] ?? '')?.cells;
+    const count = `${of.length} of ${cases.length}`;
+    const common = of.length >= cases.length * 0.5;
+    const say = (
+      code: CauseCode,
+      certainty: Certainty,
+      evidence: string,
+      more: Partial<Cause> = {},
+    ): void => {
       out.push({
         ...base,
-        code: 'typed-expression',
-        certainty: 'sure',
+        code,
+        certainty: common ? certainty : 'possible',
         field: c.to,
-        evidence: [`“${c.to}” holds the expression itself`],
+        evidence: [evidence],
+        ...more,
       });
-    if (c.how === 'different' && row) {
-      const cell = row.cells[c.to]!;
-      const hits = cases.filter((x) => {
-        const r = arrivals.get(x.leg.arrivals[0] ?? '');
-        return r?.cells[c.to] && whoseValue(x.d.cells, r.cells[c.to]!.p, c.from);
-      }).length;
-      const other = whoseValue(d.cells, cell.p, c.from);
-      if (other && hits / cases.length > 0.6)
-        out.push({
-          ...base,
-          code: 'wrong-field',
-          certainty: 'sure',
-          field: c.to,
-          now: other,
-          evidence: [`In ${hits} of ${cases.length}, “${c.to}” holds the value of “${other}”`],
+    };
+    switch (c.how) {
+      case 'literal':
+        say('typed-expression', 'sure', `“${c.to}” holds the expression itself`);
+        break;
+      case 'zeros':
+        say(
+          'lost-zeros',
+          'sure',
+          `In ${count}, “${c.to}” is the same number without the zeros in front`,
+        );
+        break;
+      case 'rounded':
+        say('rounded', 'sure', `In ${count}, “${c.to}” is “${c.from}” without its decimals`);
+        break;
+      case 'shorter':
+        say('cut-short', 'likely', `In ${count}, “${c.to}” arrived shorter than “${c.from}” was`);
+        break;
+      case 'different': {
+        const right = of.filter((x) => {
+          const cell = arrivals.get(x.leg.arrivals[0] ?? '')?.cells[c.to];
+          return cell && whoseValue(x.d.cells, cell.p, c.from);
+        }).length;
+        const print = cells?.[c.to]?.p ?? '';
+        const other = whoseValue(one.d.cells, print, c.from);
+        if (other && right > of.length * 0.6) {
+          say('wrong-field', 'sure', `In ${count}, “${c.to}” holds the value of “${other}”`, {
+            now: other,
+          });
+          break;
+        }
+        const owners = ownersOf(input.departures, c.from);
+        const strangers = of.filter((x) => {
+          const cell = arrivals.get(x.leg.arrivals[0] ?? '')?.cells[c.to];
+          return cell && owners.has(cell.p);
         });
-      else
-        out.push({
-          ...base,
-          code: 'wrong-field',
-          certainty: 'possible',
-          field: c.to,
-          evidence: [`“${c.to}” holds something else than “${c.from}”`],
-        });
-    }
-    if (c.how === 'emptied' || c.how === 'junk') {
-      const seen = lastSeenWith(trail, d.cells[c.from]!.p);
-      if (seen.lost)
-        out.push({
-          code: 'fields-wiped',
-          certainty: 'sure',
-          step: seen.lost,
-          field: c.from,
-          evidence: [`“${c.from}” was still there before this step and gone after it`],
-        });
-      else
-        out.push({
-          ...base,
-          code: 'fields-wiped',
-          certainty: 'possible',
-          field: c.from,
-          evidence: [`“${c.from}” was filled in at the start and empty at the end`],
-        });
+        if (strangers.length > of.length * 0.6) {
+          const where = firstSeenWith(one.trail, print);
+          say(
+            'mixed-up',
+            'sure',
+            `In ${strangers.length} of ${cases.length}, “${c.to}” belongs to another ${input.promise.noun.one}`,
+            where ? { step: where } : {},
+          );
+          break;
+        }
+        // The flow still carried the right value into its last step.
+        const kept =
+          target !== undefined && lastSeenWith(one.trail, one.d.cells[c.from]!.p).lost === null;
+        if (kept)
+          say(
+            'changed-there',
+            'possible',
+            `“${c.from}” was right until this step, and the other side holds something else`,
+          );
+        else say('wrong-field', 'possible', `“${c.to}” holds something else than “${c.from}”`);
+        break;
+      }
+      case 'emptied':
+      case 'junk': {
+        const seen = lastSeenWith(one.trail, one.d.cells[c.from]!.p);
+        if (seen.lost)
+          say(
+            'fields-wiped',
+            'sure',
+            `“${c.from}” was still there before this step and gone after it`,
+            { step: seen.lost, field: c.from },
+          );
+        else
+          say(
+            'fields-wiped',
+            'possible',
+            `“${c.from}” was filled in at the start and empty at the end`,
+            { field: c.from },
+          );
+      }
     }
   }
   if ((leg.emptyFields ?? []).length > 0) {
@@ -704,6 +802,19 @@ function noRun(
       },
     ];
   }
+  // The flow was reading, and gave out others from the same time.
+  if (reader && between > 0 && reads.some((r) => r.at >= first && r.n > 0)) {
+    return [
+      {
+        step: reader.id,
+        code: 'reader-skips',
+        certainty: 'likely',
+        evidence: [
+          `It returned ${between} others from the same period and never these. Its position, its filter or its order moves past them`,
+        ],
+      },
+    ];
+  }
   const trait = shared.find(
     (s) => s.kind === 'value' || s.kind === 'has-field' || s.kind === 'renamed',
   );
@@ -732,7 +843,7 @@ function readerStep(graph: Graph | undefined): Step | undefined {
       (s.kind === 'read' || s.kind === 'call') &&
       !s.disabled &&
       upstream(graph, s.id).every(
-        (u) => u.kind === 'trigger' || u.kind === 'shape' || u.kind === 'pass',
+        (u) => ['trigger', 'shape', 'pass', 'code'].includes(u.kind),
       ) &&
       /schedule|manual|cron|interval/i.test(graph.starts[0]?.type ?? ''),
   );

@@ -20,6 +20,10 @@ export interface Cell {
   readonly k: CellKind;
   readonly p: string;
   readonly v?: string;
+  /** Length of a longer text. Tells a value that was cut short from another value. */
+  readonly l?: number;
+  /** Print of the same code without the zeros in front, or of a number without its decimals. */
+  readonly z?: string;
 }
 
 export type Cells = Readonly<Record<string, Cell>>;
@@ -108,7 +112,7 @@ export type LegState =
 export interface FieldChange {
   readonly from: string;
   readonly to: string;
-  readonly how: 'emptied' | 'literal' | 'junk' | 'different';
+  readonly how: 'emptied' | 'literal' | 'junk' | 'shorter' | 'zeros' | 'rounded' | 'different';
 }
 
 export interface Leg {

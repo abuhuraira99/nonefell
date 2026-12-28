@@ -71,7 +71,22 @@ function stable(value: unknown): string {
 export function toCell(raw: unknown, print: Printer, keep = false): Cell {
   const k = kindOf(raw);
   const p = k === 'empty' ? '' : print(canonical(raw));
-  return keep && k !== 'empty' ? { k, p, v: String(raw).slice(0, 200) } : { k, p };
+  const cell: Cell = { k, p, ...hints(raw, k, print) };
+  return keep && k !== 'empty' ? { ...cell, v: String(raw).slice(0, 200) } : cell;
+}
+
+/** Small extra facts that later say how a value was damaged, still without the value. */
+function hints(raw: unknown, k: CellKind, print: Printer): { l?: number; z?: string } {
+  if (k === 'text') {
+    const text = String(raw).trim();
+    if (/^0+[1-9]\d*$/.test(text)) return { z: print(text.replace(/^0+/, '')) };
+    return text.length > 12 ? { l: text.length } : {};
+  }
+  if (k === 'number') {
+    const n = Number(canonical(raw));
+    return Number.isInteger(n) ? {} : { z: print(String(Math.round(n))) };
+  }
+  return {};
 }
 
 /** Flattens nested fields to dotted names. Lists of objects stay whole. */

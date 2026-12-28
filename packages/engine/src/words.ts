@@ -56,7 +56,7 @@ export function because(cause: Cause, names: Names): string {
     case 'field-renamed':
       return `${cause.step ? `They stopped at ${at}. ` : ''}The field ${field(cause.field ?? '')} is called ${cause.now ? field(cause.now) : 'something else'} now.`;
     case 'error-in-success':
-      return `${at} was told no, inside an answer that counts as success.${said}`;
+      return `${at} was refused, and the refusal was counted as a success.${said}`;
     case 'empty-ends-flow':
       return `${at} found nothing, and an empty result ends the flow.`;
     case 'one-stops-all':
@@ -92,7 +92,7 @@ export function because(cause: Cause, names: Names): string {
     case 'first-page-only':
       return `${at} reads the first page only. Everything after it is never seen.`;
     case 'cut-off':
-      return `${at} lets only the first ones through.`;
+      return `${at} handles only the first ones and leaves out the rest.`;
     case 'merge-drops':
       return `${at} dropped the ones without a partner.`;
     case 'code-drops':
@@ -105,6 +105,18 @@ export function because(cause: Cause, names: Names): string {
       return cause.step ? `${at} took much longer than usual.` : 'The run started late.';
     case 'removed-later':
       return 'They arrived, and were removed afterwards.';
+    case 'mixed-up':
+      return `${field(cause.field ?? '')} belongs to another ${one}. The ${many} got mixed up at ${at}.`;
+    case 'changed-there':
+      return `${at} passed on the right value, and the other side keeps a different one in ${field(cause.field ?? '')}.`;
+    case 'lost-zeros':
+      return `${field(cause.field ?? '')} was read as a number, so the zeros in front are gone.`;
+    case 'rounded':
+      return `${field(cause.field ?? '')} lost its decimals on the way.`;
+    case 'cut-short':
+      return `${field(cause.field ?? '')} arrived cut short. The other side keeps fewer characters.`;
+    case 'reader-skips':
+      return `${at} moves past them. It returned others from the same time, and never these.`;
     case 'unknown':
       return 'The cause is unknown.';
   }

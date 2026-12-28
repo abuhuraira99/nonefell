@@ -1,0 +1,45 @@
+/* One set of names for the whole product. A scheme only fills them in. */
+@font-face {
+  font-family: 'Nonefell Round';
+  src: url('/fonts/google-sans-flex-round.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+:root {
+  --draw-n: #0a2a66;
+  --draw-a: #1d6ff2;
+  --draw-b: #a9cbff;
+  --draw-c: #ffb66e;
+  --face: 'Nonefell Round', ui-rounded, system-ui, sans-serif;
+  --r-sheet: 36px;
+  --r-card: 24px;
+  --r-row: 14px;
+  --pill: 999px;
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --move: cubic-bezier(0.65, 0, 0.35, 1);
+  color-scheme: light;
+}
+
+/* Azure ground, white threads, apricot for what falls, navy for words. */
+:root {
+  --page: #1d6ff2;
+  --page-2: #3a83f6;
+  --on-page: #ffffff;
+  --sheet: #ffffff;
+  --well: #edf4ff;
+  --tint: #d9e7ff;
+  --ink: #0a2a66;
+  --ink-2: #47619a;
+  --thread: #ffffff;
+  --thread-2: #a9cbff;
+  --strong: #ffd9b8;
+  --fallen: #0a2a66;
+  --falling: #ffb66e;
+  --fallen-tint: #ffe6d2;
+  --line: #1d6ff2;
+  --press: #0a2a66;
+  --press-2: #173b82;
+  --on-press: #ffffff;
+  --shadow: 0 26px 60px -30px rgb(5 25 75 / 0.55);
+}

@@ -96,6 +96,8 @@ export interface ShowLoss {
     readonly gap: string;
   } | null;
   readonly raw: Loss;
+  /** The two sides that didn't meet: what the step wanted and what it got. */
+  readonly clash: { readonly wants: string; readonly want: string; readonly gets: string; readonly got: string };
 }
 
 export type PutBackEvent =
@@ -249,6 +251,7 @@ export function makeShow(seed: number, now: number, trouble?: Trouble): Show {
           }
         : null,
       raw: top,
+      clash: clashOf(top, map, names.step(top.step!)),
     },
     proof: proof.map(({ end, rebuilt, tried }) => ({ end, rebuilt, tried })),
     putBack: (id) => putBack(id, week, map, promise, targets, recipes, now, seed),
@@ -366,4 +369,29 @@ function* putBack(
     }
   }
   if (judgeNow().legs.every((l) => l.arrivals.length === 1)) yield { kind: 'landed', record: id };
+}
+
+const bare = (field: string): string => field.split('.').pop()!;
+
+/** Puts the cause into two short sides that can be drawn. */
+function clashOf(loss: Loss, map: FlowMap, step: string): ShowLoss['clash'] {
+  const cause = loss.causes[0]!;
+  const rename = loss.shared.find((s) => s.kind === 'renamed');
+  const value = loss.shared.find((s) => s.kind === 'value' && s.value !== undefined);
+  const change = loss.culprit?.changes[0];
+  const at = map.steps.find((s) => s.id === loss.step);
+  if (cause.code === 'field-renamed' && rename) {
+    return { wants: `“${step}” looks for`, want: bare(rename.field!), gets: 'These orders bring', got: bare(rename.now!) };
+  }
+  if (cause.code === 'error-in-success') {
+    return { wants: `“${step}” asked for`, want: 'an invoice', gets: 'The answer was', got: cause.said ?? 'no' };
+  }
+  if (cause.code === 'empty-ends-flow') {
+    return { wants: `“${step}” searched for`, want: value?.value ?? 'a match', gets: 'It found', got: 'nothing' };
+  }
+  if (change?.before && change.after) {
+    return { wants: `“${step}” wants`, want: change.after, gets: 'These orders say', got: change.before };
+  }
+  const ways = at?.kind === 'switch' ? at.outs.filter((o) => o !== 'error') : [];
+  return { wants: `“${step}” knows`, want: ways.length > 0 ? ways.join(' and ') : 'something else', gets: 'These orders say', got: value?.value ?? 'something new' };
 }

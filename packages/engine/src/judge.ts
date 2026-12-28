@@ -157,6 +157,9 @@ export function compareCells(
   if (to!.p === from!.p) return null;
   if (to!.k === 'literal') return 'literal';
   if (to!.k === 'junk') return 'junk';
+  if (from!.z === to!.p) return from!.k === 'number' ? 'rounded' : 'zeros';
+  if (from!.l !== undefined && to!.k === 'text' && (to!.l ?? 0) < from!.l && to!.l !== undefined)
+    return 'shorter';
   return 'different';
 }
 

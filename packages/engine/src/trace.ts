@@ -172,6 +172,15 @@ export function stopOf(
   );
 
   const reached = trail.visits.filter((v) => v.step === target);
+  // The step ran, gave results for others, and none for this one.
+  const left =
+    reached.length > 0 &&
+    reached.every((v) => v.items.length === 0) &&
+    trace.steps.some(
+      (s) =>
+        s.step === target && s.outs.some((o) => o.length > 0 && o.every((i) => i.from !== null)),
+    );
+  if (left) return { how: 'stopped', step: target! };
   if (reached.length > 0) {
     const bad = spoken.find((s) => s.step === target);
     if (bad) return { how: step(bad.step)?.onError === 'hide' ? 'hidden' : 'refused', ...bad };
@@ -205,6 +214,11 @@ export function stopOf(
     step: last.step,
     ...(last.outs[0] === undefined ? {} : { out: last.outs[0] }),
   };
+}
+
+/** The first step where a value that doesn't belong to the record turned up on it. */
+export function firstSeenWith(trail: Trail, print: string): string | undefined {
+  return trail.visits.find((v) => v.items.some((i) => has(i.cells, print)))?.step;
 }
 
 /** The last step where a value was still on the record. */
@@ -244,7 +258,24 @@ export function scrub(text: string): string {
 }
 
 /** A 200 answer that says no. Returns the reason, scrubbed. */
+const PAGE = /^\s*(?:<!doctype html|<html)/i;
+const LEFT_OUT = [
+  'skipped',
+  'failed',
+  'rejected',
+  'failures',
+  'invalid',
+  'not_imported',
+  'notImported',
+  'unprocessed',
+];
+
 export function refusalOf(raw: unknown, depth = 0): string | undefined {
+  if (typeof raw === 'string' && PAGE.test(raw)) {
+    return /sign[- ]?in|log[- ]?in|password/i.test(raw)
+      ? 'It answered with a sign-in page'
+      : 'It answered with a web page instead of data';
+  }
   if (raw === null || typeof raw !== 'object' || depth > 3) return undefined;
   if (Array.isArray(raw)) return raw.length === 1 ? refusalOf(raw[0], depth + 1) : undefined;
   const o = raw as Record<string, unknown>;
@@ -254,6 +285,11 @@ export function refusalOf(raw: unknown, depth = 0): string | undefined {
     if (Array.isArray(v) && v.length === 0) continue;
     if (typeof v === 'object' && Object.keys(v).length === 0) continue;
     return scrub(messageOf(v));
+  }
+  for (const name of LEFT_OUT) {
+    const v = o[name];
+    if (Array.isArray(v) && v.length > 0) return `It reported ${v.length} as “${name}”`;
+    if (typeof v === 'number' && v > 0) return `It reported ${v} as “${name}”`;
   }
   const status = String(o['status'] ?? o['result'] ?? '').toLowerCase();
   const code = Number(o['statusCode'] ?? o['status_code'] ?? o['code'] ?? o['status']);
@@ -266,7 +302,8 @@ export function refusalOf(raw: unknown, depth = 0): string | undefined {
     return scrub(messageOf(o));
   }
   for (const v of Object.values(o)) {
-    if (v === null || typeof v !== 'object' || Array.isArray(v)) continue;
+    if (typeof v !== 'string' && (v === null || typeof v !== 'object' || Array.isArray(v)))
+      continue;
     const inner = refusalOf(v, depth + 1);
     if (inner) return inner;
   }
