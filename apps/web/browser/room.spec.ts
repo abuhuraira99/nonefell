@@ -36,7 +36,7 @@ test('values stay hidden until somebody asks', async ({ page }) => {
 
 test('a client opens one month and nothing else', async ({ page, browser }) => {
   await enter(page);
-  await page.getByRole('link', { name: 'Report' }).first().click();
+  await page.getByRole('link', { name: 'Report', exact: true }).first().click();
   await page.getByRole('button', { name: 'Make a link for the client' }).click();
   const link = await page.locator('.address code').textContent();
   const other = await (await browser.newContext()).newPage();

@@ -41,7 +41,8 @@ To use it on your own flows, run `npm start` and open the address it prints. [.e
 2. **You agree on one sentence.** "Every paid order makes one invoice, one row and one email within 10 minutes, with the same total." Nonefell drafts it from three weeks of your records and shows what each part is based on.
 3. **It walks the way of each lost record** through the run log, item by item, to the step where the trail ends.
 4. **It compares the lost with the landed.** "7 of 7 have `contact_email` instead of `email`, none of the others do." If somebody changed the flow just before the first one fell, the change is shown.
-5. **It makes only what is missing.** You see every message first. Each place is looked at again right before sending, and read back after.
+5. **It makes only what is missing.** You see every message first, and only what you saw is sent. Each place is looked at again right before, and read back after.
+6. **It tells you what to change**, and keeps the flow on the list until somebody does. Putting orders back doesn't mend the flow.
 
 | | |
 |---|---|
@@ -67,11 +68,13 @@ It notices well. It names the right cause of a failure it has never met about ha
 
 Putting back was tested with 12,000 invented orders while the power kept failing: 11,502 cuts, nothing made twice, nothing reported as done that wasn't there. In 3,431 cases nobody could say whether a message had arrived, so it stopped and asked a person. [How that was measured](docs/measured/replay.md).
 
-Following 100,000 records a day takes SPEED. [Speed](docs/measured/speed.md).
+Following 100,000 records a day takes about 1% of one processor core in the fullest hour, and the page of such a day answers in a quarter of a second. [Speed](docs/measured/speed.md).
 
 ## The study
 
-STUDY_WORDS
+2,376 workflows that people published under an open licence were checked for places where a record can vanish while the run says success. In 65% of them the checker reported at least one. In 24% nobody looks at an answer that may hold an error, and 22% have a step that hides its errors and goes on.
+
+The checker isn't always right, so it was scored against 210 labelled workflows, 60 of which came after its rules were final. Warnings about hidden errors were right 13 of 13 times. Warnings about code that swallows an error were right 3 of 6 times.
 
 [Method, figures and the list of repositories](docs/study.md)
 

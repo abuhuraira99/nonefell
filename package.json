@@ -21,7 +21,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "check": "npm run lint && npm run typecheck && npm test",
-    "test:browser": "playwright test"
+    "test:browser": "npm run build -w @nonefell/web && playwright test"
   },
   "license": "AGPL-3.0-only",
   "author": "Abu Huraira",

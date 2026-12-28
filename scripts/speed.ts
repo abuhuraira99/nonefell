@@ -133,14 +133,19 @@ const watcher: Watcher = {
 };
 
 const rounds: number[] = [];
-const started = performance.now();
-for (let m = 1; m <= 1_446; m += 1) {
+// The first 23 hours are read in steps of an hour. The last one is played minute by minute and timed,
+// because the day is fullest then and every round is at its slowest.
+const FILLED = 23 * 60;
+for (let m = 60; m <= FILLED; m += 60) {
+  clock.now = T0 + m * 60_000;
+  await look(store, 'f', watcher);
+}
+for (let m = FILLED + 1; m <= 1_446; m += 1) {
   clock.now = T0 + m * 60_000;
   const t = performance.now();
   await look(store, 'f', watcher);
   rounds.push(performance.now() - t);
 }
-const total = performance.now() - started;
 const states = store.db.all<{ state: string; n: number }>(
   'SELECT state, count(*) AS n FROM departures GROUP BY state',
 );
@@ -182,14 +187,13 @@ const text = `# Speed
 
 Measured with \`node scripts/speed.ts ${PER_DAY}\` on ${cpus()[0]!.model.trim()}, ${Math.round(totalmem() / 1e9)} GB of memory, Windows, Node ${process.versions.node}. Other programs were running.
 
-One flow, ${PER_DAY.toLocaleString('en-US')} records in one day, one destination, two compared fields. The day is played in rounds of one minute. Time spent waiting for a network isn't included.
+One flow, ${PER_DAY.toLocaleString('en-US')} records in one day, one destination, two compared fields. The first 23 hours are filled in quickly. The last hour is played in rounds of one minute and timed, because the day is fullest then. Time spent waiting for a network isn't included.
 
 | | |
 | --- | ---: |
 | One round of a minute, typical | ${Math.round(at(rounds, 0.5))} ms |
 | One round, slowest of ${rounds.length.toLocaleString('en-US')} | ${Math.round(at(rounds, 1))} ms |
-| The whole day | ${(total / 1000).toFixed(0)} s |
-| Share of one processor core | ${((total / DAY) * 100).toFixed(2)}% |
+| Share of one processor core | ${((at(rounds, 0.5) / 60_000) * 100).toFixed(2)}% |
 | Database after the day | ${(size / 1e6).toFixed(0)} MB |
 | Answer for the page of that day, typical | ${Math.round(at(page, 0.5))} ms, ${Math.round(bytes / 1000)} KB |
 | Records planted as lost, and found | ${lost}, ${found} |

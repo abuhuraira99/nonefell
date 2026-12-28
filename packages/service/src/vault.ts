@@ -13,6 +13,18 @@ import { dirname } from 'node:path';
 import type { Printer } from '@nonefell/engine';
 
 /**
+ * HMAC-SHA-256 for many short texts under one key. The two halves that only
+ * depend on the key are worked out once. The result is the same as createHmac's.
+ */
+export function hmac(key: Buffer): (text: string) => string {
+  const block = Buffer.alloc(64);
+  key.copy(block);
+  const inner = createHash('sha256').update(block.map((b) => b ^ 0x36));
+  const outer = createHash('sha256').update(block.map((b) => b ^ 0x5c));
+  return (text) => outer.copy().update(inner.copy().update(text).digest()).digest('base64url');
+}
+
+/**
  * One master key on the server, and from it two keys per client: one locks
  * their secrets, the other makes their prints. The same email address has a
  * different print for every client, so prints can't be compared across them.
@@ -61,10 +73,11 @@ export class Vault {
     const key = this.derive(client, salt, 'prints');
     // Runs repeat the same value at every step. Remembering recent ones saves most of the work.
     let recent = new Map<string, string>();
+    const sign = hmac(key);
     return (text) => {
       const known = recent.get(text);
       if (known) return known;
-      const p = createHmac('sha256', key).update(text).digest('base64url').slice(0, 16);
+      const p = sign(text).slice(0, 16);
       if (recent.size > 20_000) recent = new Map();
       recent.set(text, p);
       return p;

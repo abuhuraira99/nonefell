@@ -13,5 +13,6 @@ First version.
 - Putting back only what is missing, once, after a rehearsal that shows every message.
 - Reading n8n and Make, and receipts from Zapier. Connectors for any JSON address, Postgres, Google Sheets, HubSpot, Shopify, Airtable, files and inbox addresses.
 - A page that finds weak spots in an exported workflow and writes a handover page, in the browser and without a connection.
-- A control room for several clients, alerts, invitations and a monthly report with a link for the client.
+- A control room for many clients: the dearest loss first, alerts and permissions for each client, and all monthly reports at once.
+- Advice on what to change, and a list of flows where everything is back and nobody has changed the step yet.
 - 41 recorded failures from a real n8n, 15 of them designed separately and sealed until the engine was finished.

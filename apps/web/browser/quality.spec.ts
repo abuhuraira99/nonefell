@@ -30,7 +30,7 @@ for (const colorScheme of ['light', 'dark'] as const)
     test(`${colorScheme}, ${width} wide`, async ({ browser }) => {
       const page = await (
         await browser.newContext({
-          baseURL: 'http://localhost:5207',
+          baseURL: test.info().project.use.baseURL!,
           colorScheme,
           viewport: { width, height },
           reducedMotion: 'reduce',
@@ -68,7 +68,7 @@ for (const colorScheme of ['light', 'dark'] as const)
       await expect(page.locator('.rows li').first()).toBeVisible();
       await look(page, 'settings');
       await page.goto('/app/#/');
-      await page.getByRole('link', { name: 'Report' }).first().click();
+      await page.getByRole('link', { name: 'Report', exact: true }).first().click();
       await expect(page.locator('.month')).toBeVisible();
       await look(page, 'report');
     });

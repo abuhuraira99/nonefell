@@ -301,7 +301,7 @@ function saveDepartures(
       d.key === null
         ? undefined
         : store.db.one<{ id: string }>(
-            'SELECT id FROM departures WHERE flow = ? AND key = ?',
+            'SELECT id FROM departures INDEXED BY departures_key WHERE flow = ? AND key = ?',
             flow.id,
             d.key,
           );
@@ -380,7 +380,7 @@ function buryLost(
   for (const [key, row] of renamed) {
     if (
       db.one(
-        'SELECT 1 FROM arrivals WHERE flow = ? AND end = ? AND key = ? AND gone_at IS NULL',
+        'SELECT 1 FROM arrivals INDEXED BY arrivals_key WHERE flow = ? AND end = ? AND key = ? AND gone_at IS NULL',
         flow,
         end,
         key,
@@ -644,7 +644,13 @@ function saveRun(store: ClientStore, flow: string, r: RunTrace): void {
     ),
   );
   for (const key of keys) {
-    if (store.db.one('SELECT 1 FROM departures WHERE flow = ? AND key = ?', flow, key))
+    if (
+      store.db.one(
+        'SELECT 1 FROM departures INDEXED BY departures_key WHERE flow = ? AND key = ?',
+        flow,
+        key,
+      )
+    )
       store.db.run(
         'INSERT INTO run_keys (flow, key, run) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
         flow,
@@ -834,7 +840,11 @@ function count(store: ClientStore, flow: string, before: DepartureRow, j: Judgem
 /** A row whose ID belongs to a record that is known is that record's row, and nobody else's. */
 function ownedElsewhere(store: ClientStore, flow: string, d: Destination, key: string): boolean {
   return (
-    store.db.one('SELECT 1 FROM departures WHERE flow = ? AND key = ?', flow, key) !== undefined ||
+    store.db.one(
+      'SELECT 1 FROM departures INDEXED BY departures_key WHERE flow = ? AND key = ?',
+      flow,
+      key,
+    ) !== undefined ||
     (d.identity !== null &&
       store.db.one(
         'SELECT 1 FROM record_keys WHERE flow = ? AND field = ? AND key = ?',
@@ -878,7 +888,7 @@ function arrivalsFor(
       out.push(
         ...db
           .all<ArrivalRow>(
-            'SELECT end, id, key, at, cells, gone_at FROM arrivals WHERE flow = ? AND end = ? AND record = ?',
+            'SELECT end, id, key, at, cells, gone_at FROM arrivals INDEXED BY arrivals_owner WHERE flow = ? AND end = ? AND record = ?',
             flow,
             d.end,
             x.id,

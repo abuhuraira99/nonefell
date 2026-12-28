@@ -17,7 +17,7 @@ test('a stranger finds the seven orders and puts them back', async ({ page }) =>
 
 test('the whole showpiece works from the keyboard, without movement', async ({ browser }) => {
   const page = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
-  await page.goto('http://localhost:5207/');
+  await page.goto(test.info().project.use.baseURL!);
   const follow = page.getByRole('button', { name: 'Follow the orders' });
   await expect(follow).toBeEnabled();
   await follow.focus();

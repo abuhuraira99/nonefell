@@ -1597,7 +1597,8 @@ input.find:not([type='file']) {
   display: inline-flex;
   align-items: center;
 }
-.crowd + .past {
+.crowd + .past,
+.client + .past {
   margin-top: 34px;
 }
 .rows .acts {
@@ -1624,5 +1625,19 @@ input.find:not([type='file']) {
   .trouble li[data-small='true'] a {
     grid-template-columns: minmax(0, 1fr);
     padding-inline: 22px;
+  }
+}
+a.plain {
+  display: inline-flex;
+  align-items: center;
+}
+@media (max-width: 719px) {
+  .top:has(nav[aria-label='Control room']) {
+    gap: 4px;
+    padding-inline: 16px 10px;
+  }
+  .top nav[aria-label='Control room'] a {
+    padding: 0 8px;
+    font-size: 14px;
   }
 }
